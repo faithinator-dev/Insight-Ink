@@ -15,5 +15,45 @@
             </div>
         </div>
     </footer>
+
+    <script>
+        (() => {
+            const storageKey = 'insight-ink-gold-accent';
+            const toggle = document.getElementById('gold-accent-toggle');
+            const root = document.documentElement;
+            let goldEnabled = true;
+
+            try {
+                goldEnabled = localStorage.getItem(storageKey) !== 'false';
+            } catch (error) {
+                goldEnabled = true;
+            }
+
+            const applyAppearance = (enabled) => {
+                root.setAttribute('data-gold-accent', enabled ? 'true' : 'false');
+                if (!toggle) return;
+                toggle.setAttribute('aria-pressed', String(enabled));
+                toggle.setAttribute('aria-label', enabled ? 'Gold accent is on' : 'Gold accent is off');
+                toggle.title = enabled ? 'Turn off the gold accent' : 'Turn on the gold accent';
+                const label = toggle.querySelector('.appearance-label');
+                if (label) label.textContent = enabled ? 'Gold accent' : 'Gold off';
+            };
+
+            applyAppearance(goldEnabled);
+
+            if (toggle) {
+                toggle.addEventListener('click', () => {
+                    goldEnabled = !goldEnabled;
+                    try {
+                        localStorage.setItem(storageKey, String(goldEnabled));
+                    } catch (error) {
+                        /* The setting still applies for this page view. */
+                    }
+                    applyAppearance(goldEnabled);
+                });
+            }
+        })();
+    </script>
+
 </body>
 </html>
