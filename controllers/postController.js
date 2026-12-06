@@ -13,52 +13,119 @@ const ensurePostArrays = (post) => {
     }
 };
 
+const slugify = (value) => String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 90);
+
+const plainText = (value) => String(value || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+
+const parseTags = (value) => {
+    let items = value;
+    if (typeof value === 'string') {
+        try {
+            const parsed = JSON.parse(value);
+            if (Array.isArray(parsed)) items = parsed;
+            else items = value.split(',');
+        } catch {
+            items = value.split(',');
+        }
+    }
+    if (!Array.isArray(items)) return [];
+    return [...new Set(items.map(tag => String(tag).trim().replace(/^#/, '').slice(0, 30)).filter(Boolean))].slice(0, 8);
+};
+
+const readMinutes = (content, supplied) => {
+    const words = plainText(content).split(/\\s+/).filter(Boolean).length;
+    const calculated = Math.max(1, Math.ceil(words / 200));
+    const requested = Number(supplied);
+    return Number.isFinite(requested) && requested > 0 ? Math.min(120, requested) : calculated;
+};
+
+const applyEditorialFields = (target, body) => {
+    if (Object.prototype.hasOwnProperty.call(body, 'category')) target.category = String(body.category || 'Stories').trim().slice(0, 60);
+    if (Object.prototype.hasOwnProperty.call(body, 'tags')) target.tags = parseTags(body.tags);
+    if (Object.prototype.hasOwnProperty.call(body, 'metaTitle')) target.metaTitle = String(body.metaTitle || '').trim().slice(0, 70);
+    if (Object.prototype.hasOwnProperty.call(body, 'metaDescription')) target.metaDescription = String(body.metaDescription || '').trim().slice(0, 160);
+    if (Object.prototype.hasOwnProperty.call(body, 'coverImageAlt')) target.coverImageAlt = String(body.coverImageAlt || '').trim().slice(0, 180);
+    if (Object.prototype.hasOwnProperty.call(body, 'coverImageCaption')) target.coverImageCaption = String(body.coverImageCaption || '').trim().slice(0, 240);
+    if (Object.prototype.hasOwnProperty.call(body, 'visibility')) target.visibility = body.visibility === 'unlisted' ? 'unlisted' : 'public';
+    if (Object.prototype.hasOwnProperty.call(body, 'status')) target.status = body.status === 'draft' ? 'draft' : 'published';
+    if (Object.prototype.hasOwnProperty.call(body, 'allowComments')) target.allowComments = body.allowComments === true || body.allowComments === 'true' || body.allowComments === 'on';
+    if (Object.prototype.hasOwnProperty.call(body, 'slug')) {
+        target.slug = slugify(body.slug || body.title || target.title);
+    }
+};
+
 // Create a new post
 exports.createPost = async (req, res) => {
     try {
-        const { title, excerpt, content, readTime } = req.body;
-        const postData = { 
-            title, 
-            excerpt, 
-            content, 
-            readTime: readTime || 5,
+        const title = String(req.body.title || '').trim();
+        const content = String(req.body.content || '');
+        if (!title) return res.status(400).json({ message: 'Give your story a title before saving.' });
+        if (!plainText(content)) return res.status(400).json({ message: 'Add some writing to your story before saving.' });
+
+        const postData = {
+            title,
+            excerpt: String(req.body.excerpt || '').trim().slice(0, 160),
+            content,
+            readTime: readMinutes(content, req.body.readTime),
             author: req.user.name,
             authorId: req.user._id
         };
+        applyEditorialFields(postData, req.body);
 
-        // Handle image if provided
         if (req.file) {
             const result = fileToBase64(req.file, 'postImage');
-            if (result.success) {
-                postData.imageData = result.data;
-            }
+            if (!result.success) return res.status(400).json({ message: result.error });
+            postData.imageData = result.data;
         }
 
         const post = await Post.create(postData);
         await recordActivity({
             type: 'post',
-            action: 'post_created',
+            action: post.status === 'draft' ? 'post_draft_saved' : 'post_created',
             userId: req.user._id,
             userName: req.user.name,
             role: req.user.role,
             entityType: 'post',
             entityId: String(post._id),
             entityName: post.title,
-            metadata: { readTime: post.readTime },
+            metadata: { readTime: post.readTime, status: post.status, category: post.category },
         });
         res.status(201).json(post);
     } catch (error) {
         if (error.code === 11000) {
-            return res.status(400).json({ message: 'A post with this title already exists.' });
+            return res.status(400).json({ message: 'That story URL is already in use. Choose a different URL slug.' });
         }
         res.status(500).json({ message: 'Server Error: ' + error.message });
+    }
+};
+
+// Get the signed-in author's drafts
+exports.getMyDrafts = async (req, res) => {
+    try {
+        const drafts = await Post.find({ authorId: req.user._id, status: 'draft' })
+            .select('title excerpt category updatedAt slug')
+            .sort({ updatedAt: -1 })
+            .limit(20)
+            .lean();
+        res.json(drafts);
+    } catch (error) {
+        res.status(500).json({ message: 'Could not load your drafts.' });
     }
 };
 
 // Get all posts
 exports.getPosts = async (req, res) => {
     try {
-        const posts = await Post.find().sort({ createdAt: -1 });
+        const posts = await Post.find({ status: { $ne: 'draft' }, visibility: { $ne: 'unlisted' } }).sort({ createdAt: -1 });
         res.json(posts);
     } catch (error) {
         console.error('getPosts error:', error);
@@ -81,7 +148,7 @@ exports.getPost = async (req, res) => {
 // Render posts list
 exports.renderPosts = async (req, res) => {
     try {
-        const posts = await Post.find().sort({ createdAt: -1 });
+        const posts = await Post.find({ status: { $ne: 'draft' }, visibility: { $ne: 'unlisted' } }).sort({ createdAt: -1 });
         res.render('posts', { posts });
     } catch (error) {
         res.status(500).send('Server Error');
@@ -93,6 +160,12 @@ exports.renderPost = async (req, res) => {
     try {
         const post = await Post.findById(req.params.id);
         if (!post) {
+            return res.status(404).render('post', { post: { title: '404', content: 'Page not found', createdAt: new Date(), authorId: '' } });
+        }
+        const viewer = res.locals.user;
+        const isOwner = viewer && post.authorId && post.authorId.toString() === viewer._id.toString();
+        const isAdmin = viewer && (viewer.role === 'admin' || viewer.role === 'superadmin');
+        if (post.status === 'draft' && !isOwner && !isAdmin) {
             return res.status(404).render('post', { post: { title: '404', content: 'Page not found', createdAt: new Date(), authorId: '' } });
         }
         res.render('post', { post });
@@ -230,44 +303,58 @@ exports.renderEditPost = async (req, res) => {
 // Update post
 exports.updatePost = async (req, res) => {
     try {
-        let post = await Post.findById(req.params.id);
+        const post = await Post.findById(req.params.id);
         if (!post) return res.status(404).json({ message: 'Post not found' });
         ensurePostArrays(post);
 
-        // Check ownership
         if (post.authorId.toString() !== req.user._id.toString() && req.user.role !== 'admin' && req.user.role !== 'superadmin') {
             return res.status(401).json({ message: 'Not authorized to update this post' });
         }
 
-        const { title, excerpt, content, readTime } = req.body;
-        
-        post.title = title || post.title;
-        post.excerpt = excerpt || post.excerpt;
-        post.content = content || post.content;
-        post.readTime = readTime || post.readTime;
+        const body = req.body || {};
+        if (Object.prototype.hasOwnProperty.call(body, 'title')) {
+            const title = String(body.title || '').trim();
+            if (!title) return res.status(400).json({ message: 'A story title is required.' });
+            post.title = title;
+        }
+        if (Object.prototype.hasOwnProperty.call(body, 'excerpt')) post.excerpt = String(body.excerpt || '').trim().slice(0, 160);
+        if (Object.prototype.hasOwnProperty.call(body, 'content')) {
+            if (!plainText(body.content)) return res.status(400).json({ message: 'Your story cannot be empty.' });
+            post.content = String(body.content);
+        }
+        if (Object.prototype.hasOwnProperty.call(body, 'readTime')) post.readTime = readMinutes(post.content, body.readTime);
+        applyEditorialFields(post, body);
 
-        // Handle image if provided
+        if (body.removeCover === 'true' || body.removeCover === true) {
+            post.imageData = null;
+            post.coverImageAlt = '';
+            post.coverImageCaption = '';
+        }
+
         if (req.file) {
             const result = fileToBase64(req.file, 'postImage');
-            if (result.success) {
-                post.imageData = result.data;
-            }
+            if (!result.success) return res.status(400).json({ message: result.error });
+            post.imageData = result.data;
         }
 
         await post.save();
         await recordActivity({
             type: 'post',
-            action: 'post_updated',
+            action: post.status === 'published' ? 'post_published_or_updated' : 'post_draft_saved',
             userId: req.user._id,
             userName: req.user.name,
             role: req.user.role,
             entityType: 'post',
             entityId: String(post._id),
             entityName: post.title,
+            metadata: { readTime: post.readTime, status: post.status, category: post.category },
         });
         res.json(post);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
+        if (error.code === 11000) {
+            return res.status(400).json({ message: 'That story URL is already in use. Choose a different URL slug.' });
+        }
+        res.status(500).json({ message: 'Server Error: ' + error.message });
     }
 };
 
