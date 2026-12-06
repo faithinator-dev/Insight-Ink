@@ -62,6 +62,10 @@ exports.login = async (req, res) => {
             return res.status(401).json({ message: 'Invalid credentials' });
         }
 
+        if (user.accountStatus === 'suspended') {
+            return res.status(403).json({ message: 'This account is currently suspended. Contact the Insight-Ink team for assistance.' });
+        }
+
         await recordActivity({
             type: 'auth',
             action: 'user_logged_in',

@@ -43,7 +43,7 @@ app.use(async (req, res, next) => {
         try {
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
             const foundUser = await User.findById(decoded.id);
-            if (foundUser && (decoded.tokenVersion || 0) === (foundUser.tokenVersion || 0)) {
+            if (foundUser && foundUser.accountStatus !== 'suspended' && (decoded.tokenVersion || 0) === (foundUser.tokenVersion || 0)) {
                 res.locals.user = foundUser;
                 
                 // Load unread notification count
