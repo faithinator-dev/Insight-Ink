@@ -456,7 +456,11 @@ exports.exportUsersCsv = async (req, res) => {
     try {
         const users = await User.find().sort({ createdAt: -1 })
             .select('name username email role accountStatus createdAt').lean();
-        const quote = (value) => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+        const quote = (value) => {
+            let cell = String(value == null ? '' : value);
+            if (/^[=+\-@\t\r]/.test(cell)) cell = "'" + cell;
+            return '"' + cell.replace(/"/g, '""') + '"';
+        };
         const rows = [
             ['Name', 'Username', 'Email', 'Role', 'Account status', 'Joined'],
             ...users.map((user) => [
@@ -474,8 +478,8 @@ exports.exportUsersCsv = async (req, res) => {
             'Content-Disposition': 'attachment; filename="insight-ink-users.csv"',
             'Cache-Control': 'no-store',
         });
-        res.send('\uFEFF' + csv);
         await audit(req, 'user_directory_exported', 'user_directory', 'all', 'User directory', users.length + ' records exported');
+        res.send('\uFEFF' + csv);
     } catch (error) {
         console.error('exportUsersCsv error:', error);
         res.status(500).send('Unable to export users.');

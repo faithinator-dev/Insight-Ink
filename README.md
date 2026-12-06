@@ -20,10 +20,14 @@ An Express + EJS + MongoDB blog platform with JWT cookie authentication, post in
   - Inbox UI + API endpoints
 - **Activity logging**
   - Records page views and important user actions to `ActivityLog`
-- **Admin / Super-admin portal**
-  - View metrics and recent activity
-  - Promote users to admin
-  - Send notices to users (and attempt email delivery via Nodemailer)
+- **Administration workspace**
+  - Platform overview with seven-day member and story activity
+  - Searchable, paginated member directory and CSV export
+  - Suspend and reactivate accounts, with session-level enforcement
+  - Super-admin-only role promotion and demotion
+  - Story publishing controls and comment moderation
+  - Searchable audit log and group announcements
+  - Separate administrator and super-administrator permissions
 
 ---
 
@@ -163,9 +167,20 @@ Protected (requires auth):
 
 ### Admin / Super-admin
 
-- `GET /super-admin`
-- `POST /super-admin/users/:id/promote`
-- `POST /super-admin/users/:id/notice`
+All routes below require an authenticated admin or super-admin session unless marked super-admin only.
+
+- `GET /super-admin` - administration workspace
+- `GET /super-admin/api/users` - paginated and searchable member directory
+- `GET /super-admin/api/posts` - paginated story directory
+- `GET /super-admin/api/activity` - searchable activity log
+- `GET /super-admin/api/posts/:id/comments` - comments for a story
+- `GET /super-admin/export/users.csv` - export member directory
+- `POST /super-admin/users/:id/status` - suspend or reactivate an account
+- `POST /super-admin/posts/:id/moderate` - publish or unpublish a story
+- `DELETE /super-admin/posts/:id/comments/:commentId` - remove a comment
+- **Super-admin only:** `POST /super-admin/users/:id/role` - promote or demote an admin
+- **Super-admin only:** `POST /super-admin/users/:id/notice` - send a notice to one member
+- **Super-admin only:** `POST /super-admin/group-notice` - send an announcement to a member group
 
 ---
 
@@ -213,7 +228,8 @@ This harness performs:
 
 - JWT verification is done via `JWT_SECRET`.
 - `token` cookie is configured as `httpOnly`.
-- `authorize()` allows access for specific roles; `superadmin` bypasses role checks.
+- `authorize()` protects admin routes; role changes and group announcements are limited to super admins.
+- Suspended accounts are blocked from login and protected requests.
 
 ---
 
