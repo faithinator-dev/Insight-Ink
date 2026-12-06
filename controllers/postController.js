@@ -63,6 +63,14 @@ const applyEditorialFields = (target, body) => {
     }
 };
 
+const findPostBySlugOrId = async (identifier) => {
+    const value = String(identifier || '');
+    const bySlug = await Post.findOne({ slug: value });
+    if (bySlug) return bySlug;
+    if (/^[a-f0-9]{24}$/i.test(value)) return Post.findById(value);
+    return null;
+};
+
 // Create a new post
 exports.createPost = async (req, res) => {
     try {
@@ -136,7 +144,7 @@ exports.getPosts = async (req, res) => {
 // Get a single post
 exports.getPost = async (req, res) => {
     try {
-        const post = await Post.findById(req.params.id);
+        const post = await findPostBySlugOrId(req.params.id);
         if (!post || (post.status === 'draft' && (!res.locals.user || (post.authorId.toString() !== res.locals.user._id.toString() && !['admin', 'superadmin'].includes(res.locals.user.role))))) {
             return res.status(404).json({ message: 'Post not found' });
         }
@@ -160,7 +168,7 @@ exports.renderPosts = async (req, res) => {
 // Render single post
 exports.renderPost = async (req, res) => {
     try {
-        const post = await Post.findById(req.params.id);
+        const post = await findPostBySlugOrId(req.params.id);
         if (!post) {
             return res.status(404).render('post', { post: { title: '404', content: 'Page not found', createdAt: new Date(), authorId: '' } });
         }
