@@ -7,6 +7,7 @@ const {
     createPost,
     getPosts,
     getPost,
+    getMyDrafts,
     renderPosts,
     renderPost,
     renderEditPost,
@@ -29,6 +30,7 @@ router.get('/write', protect, authorize('admin', 'user', 'superadmin'), (req, re
 });
 
 // API routes
+router.get('/api/posts/mine/drafts', protect, getMyDrafts);
 router.post('/api/posts', protect, authorize('admin', 'user', 'superadmin'), upload.single('file'), createPost);
 router.get('/api/posts', getPosts);
 router.get('/api/posts/:id', getPost);
