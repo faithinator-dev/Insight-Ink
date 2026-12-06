@@ -705,7 +705,7 @@ const composerTags = Array.isArray(composerPost.tags) ? composerPost.tags : [];
       try { localStorage.removeItem(storageKey); } catch (error) {}
       setSaveState(status === 'draft' ? 'Draft saved to Insight-Ink' : 'Story published', 'saved');
       if (status === 'published') {
-        window.location.href = '/post/' + data._id;
+        window.location.href = '/post/' + encodeURIComponent(data.slug || data._id);
       } else if (!postId) {
         window.location.href = '/edit/' + data._id;
       } else {
