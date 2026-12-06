@@ -6,6 +6,15 @@
         
         <!-- Article Header -->
         <header class="mb-8">
+            <!-- Editorial metadata -->
+            <% if (post.category || (post.tags && post.tags.length)) { %>
+                <div class="flex flex-wrap items-center gap-2 mb-4">
+                    <% if (post.category) { %><span class="px-3 py-1 rounded-full text-xs font-semibold" style="background:rgba(198,161,91,.12);color:var(--ii-accent)"><%= post.category %></span><% } %>
+                    <% if (post.tags && post.tags.length) { %>
+                        <% post.tags.forEach(tag => { %><span class="text-xs text-slate-500">#<%= tag %></span><% }) %>
+                    <% } %>
+                </div>
+            <% } %>
             <!-- Meta Info -->
             <div class="flex items-center gap-2 text-sm text-slate-600 mb-4">
                 <span><%= post.author %></span>
@@ -37,7 +46,8 @@
         <!-- Featured Image -->
         <% if (post.imageData) { %>
             <div class="mb-12">
-                <img src="<%= post.imageData %>" alt="<%= post.title %>" class="w-full h-auto rounded-2xl shadow-lg">
+                <img src="<%= post.imageData %>" alt="<%= post.coverImageAlt || post.title %>" class="w-full h-auto rounded-2xl shadow-lg">
+                <% if (post.coverImageCaption) { %><figcaption class="text-xs text-slate-500 mt-3 text-center"><%= post.coverImageCaption %></figcaption><% } %>
             </div>
         <% } %>
 
@@ -101,7 +111,9 @@
             </div>
 
             <!-- Comment Input -->
-            <% if (user) { %>
+            <% if (post.allowComments === false) { %>
+                <div class="rounded-xl border border-slate-200 p-5 text-center text-sm text-slate-500">The author has turned off comments for this story.</div>
+            <% } else if (user) { %>
                 <div class="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
                     <div class="flex gap-4">
                         <% if (user.profilePicture) { %>
