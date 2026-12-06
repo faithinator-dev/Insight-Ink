@@ -262,6 +262,88 @@
             }
         }
 
+    
+        /* Keep older screens and utility gradients inside the same visual system. */
+        :root {
+            --primary-bg: var(--ii-bg);
+            --secondary-bg: var(--ii-surface-soft);
+            --tertiary-bg: var(--ii-surface-raised);
+            --text-main: var(--ii-text);
+            --text-muted: var(--ii-muted);
+            --border-color: var(--ii-border);
+            --accent-color: var(--ii-accent);
+            --accent-light: var(--ii-accent-hover);
+            --accent: var(--ii-accent);
+            --accent-dark: var(--ii-accent-hover);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-serif: var(--ii-serif);
+        }
+
+        [class~="bg-gradient-to-b"], [class~="bg-gradient-to-r"] {
+            background: var(--ii-surface-soft) !important;
+        }
+        [class~="bg-gradient-to-br"] {
+            background: var(--ii-surface-raised) !important;
+        }
+        [class~="from-indigo-400"][class~="to-indigo-600"],
+        [class~="from-emerald-400"][class~="to-emerald-600"] {
+            background: var(--ii-accent) !important;
+            color: var(--ii-accent-contrast) !important;
+        }
+        [class~="bg-indigo-100"], [class~="bg-indigo-200"],
+        [class~="bg-emerald-100"], [class~="bg-emerald-50"] {
+            background: #1b2a3e !important;
+        }
+        [class~="bg-emerald-600"] {
+            background: var(--ii-accent) !important;
+            color: var(--ii-accent-contrast) !important;
+        }
+        [class~="text-indigo-700"], [class~="text-emerald-600"] {
+            color: var(--ii-accent) !important;
+        }
+        [class~="border-indigo-200"], [class~="border-emerald-200"] {
+            border-color: rgba(198, 161, 91, 0.3) !important;
+        }
+
+        /* Admin tools use the same legacy tokens as the rest of the product. */
+        .stat-card, .content-panel, .admin-badge, .user-card {
+            background: var(--ii-surface) !important;
+            border: 1px solid var(--ii-border) !important;
+            border-radius: 12px !important;
+            box-shadow: none !important;
+        }
+        .stat-card.primary {
+            background: #172438 !important;
+            border: 1px solid rgba(198, 161, 91, 0.36) !important;
+            color: var(--ii-text) !important;
+        }
+        .stat-card.primary .stat-label, .stat-card.primary .stat-sub {
+            color: var(--ii-muted) !important;
+        }
+        .content-panel.highlight {
+            background: var(--ii-surface-raised) !important;
+            border-color: rgba(198, 161, 91, 0.35) !important;
+        }
+        .role-badge[data-role="superadmin"] {
+            background: #3b3020 !important;
+            color: #e6c98e !important;
+        }
+        .role-badge[data-role="admin"] {
+            background: #1d3047 !important;
+            color: #b6c8de !important;
+        }
+        .role-badge[data-role="user"] {
+            background: #1c332e !important;
+            color: #a9cdbd !important;
+        }
+        .admin-post-item { border-color: var(--ii-border) !important; }
+        .activity-marker { background: #536176 !important; }
+        .activity-marker[data-type="post"], .activity-marker[data-type="comment"] {
+            background: var(--ii-accent) !important;
+        }
+        #post-content a { color: var(--ii-accent) !important; }
+        #post-content a:hover { color: var(--ii-accent-hover) !important; }
+
     </style>
 </head>
 <body class="bg-white text-slate-900">
