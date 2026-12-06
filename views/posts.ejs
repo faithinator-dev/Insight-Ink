@@ -1,272 +1,445 @@
 <%- include('partials/header') %>
+<%
+    const stories = Array.isArray(posts) ? posts : [];
+    const featuredStory = stories[0] || null;
+    const featuredLiked = Boolean(featuredStory && user && featuredStory.likes && featuredStory.likes.some(likeId => likeId.toString() === user._id.toString()));
+    const latestStories = stories.slice(1);
+    const categoryNames = [...new Set(stories.map(story => String(story.category || 'Stories').trim()).filter(Boolean))].slice(0, 8);
+    const readerFavourites = [...stories].sort((a, b) => ((b.likes || []).length - (a.likes || []).length)).slice(0, 4);
+    const formatDate = (date) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const storyExcerpt = (story) => story.excerpt || String(story.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 170) + '…';
+    const initials = (name) => String(name || 'I').trim().charAt(0).toUpperCase() || 'I';
+%>
 
-<!-- Hero Section -->
-<% if (!user) { %>
-<div class="mb-12 bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl border border-indigo-100 p-8 sm:p-12">
-    <div class="max-w-2xl">
-        <h1 class="text-4xl sm:text-5xl font-bold text-slate-900 mb-4">
-            Discover stories, thinking, and expertise
-        </h1>
-        <p class="text-lg text-slate-600 mb-6">
-            Explore insightful articles from writers and thinkers around the world.
-        </p>
-        <a href="/register" class="inline-block px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium transition">
-            Start exploring
-        </a>
-    </div>
-</div>
-<% } %>
+<style>
+    .ii-home { --home-line:var(--ii-border); --home-panel:var(--ii-surface); --home-panel-soft:var(--ii-surface-soft); --home-ink:var(--ii-text); --home-muted:var(--ii-muted); --home-gold:var(--ii-accent); color:var(--home-ink); padding-bottom:22px; }
+    .ii-home * { box-sizing:border-box; }
+    .ii-home a { text-decoration:none; }
+    .ii-home .home-kicker { display:inline-flex; align-items:center; gap:9px; color:var(--home-gold); font-size:10px; font-weight:800; letter-spacing:.19em; text-transform:uppercase; }
+    .ii-home .home-kicker:before { content:''; width:22px; height:1px; background:var(--home-gold); opacity:.8; }
+    .ii-home .home-intro { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(240px,.7fr); gap:40px; align-items:end; padding:34px 0 38px; border-bottom:1px solid var(--home-line); }
+    .ii-home .home-intro h1 { font-family:var(--ii-serif); font-size:clamp(38px,5.8vw,68px); line-height:1.07; letter-spacing:-.055em; font-weight:700; max-width:770px; margin:15px 0 17px; color:var(--home-ink); }
+    .ii-home .home-intro h1 em { color:var(--home-gold); font-style:normal; }
+    .ii-home .home-intro-copy { max-width:620px; color:var(--home-muted); font-size:15px; line-height:1.8; margin:0; }
+    .ii-home .intro-aside { border-left:1px solid var(--home-line); padding:7px 0 5px 24px; }
+    .ii-home .intro-aside strong { display:block; color:var(--home-ink); font-family:var(--ii-serif); font-size:17px; line-height:1.5; font-weight:600; }
+    .ii-home .intro-aside span { display:block; color:var(--home-muted); font-size:12px; line-height:1.7; margin-top:9px; }
+    .ii-home .intro-aside .intro-link { display:inline-flex; align-items:center; gap:9px; margin-top:18px; color:var(--home-gold); font-size:12px; font-weight:800; }
+    .ii-home .featured-layout { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(255px,.78fr); gap:22px; margin:28px 0 36px; }
+    .ii-home .feature-card { position:relative; display:flex; flex-direction:column; min-height:440px; overflow:hidden; border:1px solid var(--home-line); border-radius:17px; background:var(--home-panel); }
+    .ii-home .feature-visual { position:relative; min-height:265px; flex:1; overflow:hidden; background:linear-gradient(135deg,#26374a,#132032 55%,#725b38); }
+    .ii-home .feature-visual:after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(7,13,22,.02) 20%,rgba(7,13,22,.68) 100%); pointer-events:none; }
+    .ii-home .feature-visual img { width:100%; height:100%; min-height:265px; object-fit:cover; display:block; transition:transform .55s ease; }
+    .ii-home .feature-card:hover .feature-visual img { transform:scale(1.035); }
+    .ii-home .feature-visual-placeholder { position:absolute; inset:0; display:grid; place-items:center; color:rgba(255,255,255,.7); font-family:var(--ii-serif); font-size:clamp(50px,8vw,100px); letter-spacing:-.08em; }
+    .ii-home .feature-overline { position:absolute; left:25px; top:22px; z-index:1; display:inline-flex; padding:7px 10px; border:1px solid rgba(255,255,255,.28); border-radius:999px; background:rgba(11,18,32,.5); color:#fff; font-size:9px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; backdrop-filter:blur(8px); }
+    .ii-home .feature-caption { position:absolute; z-index:1; left:27px; right:27px; bottom:24px; color:#fff; }
+    .ii-home .feature-caption .feature-category { color:#e4c78f; font-size:10px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; margin-bottom:10px; }
+    .ii-home .feature-caption h2 { color:#fff; font-family:var(--ii-serif); font-size:clamp(25px,3.4vw,41px); line-height:1.16; letter-spacing:-.035em; max-width:780px; margin:0; }
+    .ii-home .feature-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:15px 22px; color:var(--home-muted); font-size:11px; }
+    .ii-home .author-lockup { display:inline-flex; align-items:center; gap:9px; min-width:0; color:var(--home-ink); font-weight:700; }
+    .ii-home .author-avatar { display:inline-grid; place-items:center; flex:0 0 29px; width:29px; height:29px; border-radius:50%; overflow:hidden; background:linear-gradient(145deg,#b28b4f,#6d5635); color:#fff; font-size:11px; font-weight:800; }
+    .ii-home .author-avatar img { width:100%; height:100%; object-fit:cover; }
+    .ii-home .feature-meta-right { display:flex; align-items:center; gap:14px; }
+    .ii-home .feature-meta-right span { display:inline-flex; align-items:center; gap:6px; }
+    .ii-home .side-column { display:flex; flex-direction:column; border:1px solid var(--home-line); border-radius:17px; overflow:hidden; background:var(--home-panel); }
+    .ii-home .side-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:19px 20px 14px; border-bottom:1px solid var(--home-line); }
+    .ii-home .side-head h3 { font-family:var(--ii-serif); color:var(--home-ink); font-size:18px; font-weight:700; margin:0; }
+    .ii-home .side-head span { color:var(--home-muted); font-size:10px; }
+    .ii-home .favourite-list { display:flex; flex-direction:column; padding:0 18px; }
+    .ii-home .favourite-item { display:grid; grid-template-columns:32px minmax(0,1fr); gap:12px; padding:17px 2px; border-bottom:1px solid var(--home-line); }
+    .ii-home .favourite-item:last-child { border-bottom:0; }
+    .ii-home .favourite-number { color:var(--home-gold); font-family:var(--ii-serif); font-size:20px; line-height:1.2; }
+    .ii-home .favourite-item a { display:block; color:var(--home-ink); font-family:var(--ii-serif); font-size:13px; line-height:1.5; font-weight:700; }
+    .ii-home .favourite-item a:hover { color:var(--home-gold); }
+    .ii-home .favourite-item small { display:block; margin-top:6px; color:var(--home-muted); font-size:10px; }
+    .ii-home .side-note { margin:auto 18px 18px; padding:15px; border-radius:11px; background:var(--home-panel-soft); }
+    .ii-home .side-note strong { display:block; color:var(--home-ink); font-family:var(--ii-serif); font-size:13px; }
+    .ii-home .side-note p { color:var(--home-muted); font-size:11px; line-height:1.7; margin:6px 0 0; }
+    .ii-home .topic-strip { display:flex; align-items:center; gap:10px; padding:19px 0 23px; border-top:1px solid var(--home-line); border-bottom:1px solid var(--home-line); overflow-x:auto; }
+    .ii-home .topic-label { flex:0 0 auto; margin-right:5px; color:var(--home-muted); font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    .ii-home .topic-chip { flex:0 0 auto; border:1px solid var(--home-line); background:var(--home-panel); color:var(--home-muted); padding:8px 13px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; transition:.18s ease; }
+    .ii-home .topic-chip:hover,.ii-home .topic-chip.active { background:var(--home-ink); border-color:var(--home-ink); color:var(--ii-bg); }
+    .ii-home .latest-section { padding-top:34px; }
+    .ii-home .section-heading { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:20px; }
+    .ii-home .section-heading h2 { font-family:var(--ii-serif); color:var(--home-ink); font-size:clamp(26px,3vw,34px); line-height:1.2; letter-spacing:-.035em; margin:8px 0 0; }
+    .ii-home .section-heading p { color:var(--home-muted); font-size:12px; margin:6px 0 0; }
+    .ii-home .feed-tools { display:flex; align-items:center; gap:10px; }
+    .ii-home .feed-search { width:min(240px,30vw); padding:10px 13px; border-radius:999px !important; border:1px solid var(--home-line) !important; background:var(--home-panel) !important; color:var(--home-ink) !important; font-size:11px !important; }
+    .ii-home .feed-search::placeholder { color:var(--home-muted); }
+    .ii-home .story-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+    .ii-home .story-card { min-width:0; overflow:hidden; border:1px solid var(--home-line); border-radius:14px; background:var(--home-panel); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+    .ii-home .story-card:hover { transform:translateY(-3px); border-color:rgba(198,161,91,.55); box-shadow:0 16px 34px rgba(0,0,0,.09); }
+    .ii-home .story-image { display:block; position:relative; height:174px; overflow:hidden; background:linear-gradient(135deg,#25364a,#142033 55%,#6d5635); }
+    .ii-home .story-image img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .45s ease; }
+    .ii-home .story-card:hover .story-image img { transform:scale(1.04); }
+    .ii-home .story-image-placeholder { display:grid; place-items:center; width:100%; height:100%; color:rgba(255,255,255,.65); font-family:var(--ii-serif); font-size:48px; }
+    .ii-home .story-content { padding:17px 17px 15px; }
+    .ii-home .story-category { color:var(--home-gold); font-size:9px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+    .ii-home .story-title { margin:9px 0 8px; color:var(--home-ink); font-family:var(--ii-serif); font-size:18px; line-height:1.38; letter-spacing:-.02em; }
+    .ii-home .story-title a { color:inherit; }
+    .ii-home .story-title a:hover { color:var(--home-gold); }
+    .ii-home .story-excerpt { color:var(--home-muted); font-size:11px; line-height:1.75; margin:0; min-height:58px; }
+    .ii-home .story-byline { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:14px; margin-top:13px; border-top:1px solid var(--home-line); color:var(--home-muted); font-size:10px; }
+    .ii-home .story-byline .author-lockup { font-size:10px; }
+    .ii-home .story-byline .author-avatar { width:24px; height:24px; flex-basis:24px; font-size:9px; }
+    .ii-home .story-stats { display:flex; align-items:center; gap:10px; white-space:nowrap; }
+    .ii-home .story-stats span,.ii-home .story-stats button { display:inline-flex; gap:5px; align-items:center; color:var(--home-muted); font-size:10px; }
+    .ii-home .story-stats button { background:transparent; border:0; cursor:pointer; padding:0; }
+    .ii-home .story-stats button[data-liked="true"] { color:#d16b72; }
+    .ii-home .story-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:11px; }
+    .ii-home .story-tag { color:var(--home-muted); background:var(--home-panel-soft); border:1px solid var(--home-line); border-radius:999px; padding:4px 7px; font-size:9px; }
+    .ii-home .story-actions { display:flex; gap:9px; }
+    .ii-home .story-actions button,.ii-home .story-actions a { color:var(--home-muted); background:transparent; border:0; cursor:pointer; font-size:10px; padding:0; }
+    .ii-home .story-actions button:hover,.ii-home .story-actions a:hover { color:var(--home-gold); }
+    .ii-home .empty-results { display:none; grid-column:1/-1; padding:54px 18px; text-align:center; border:1px dashed var(--home-line); border-radius:14px; color:var(--home-muted); }
+    .ii-home .empty-results i { display:block; color:var(--home-gold); font-size:25px; margin-bottom:12px; }
+    .ii-home .empty-state { text-align:center; padding:70px 22px; border:1px dashed var(--home-line); border-radius:17px; background:var(--home-panel); }
+    .ii-home .empty-state i { color:var(--home-gold); font-size:30px; margin-bottom:15px; }
+    .ii-home .empty-state h2 { color:var(--home-ink); font-family:var(--ii-serif); font-size:25px; margin:0 0 8px; }
+    .ii-home .empty-state p { color:var(--home-muted); font-size:13px; margin:0 0 18px; }
+    .ii-home .home-cta { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-top:42px; padding:25px 28px; border-radius:15px; border:1px solid rgba(198,161,91,.3); background:linear-gradient(115deg,rgba(198,161,91,.13),rgba(198,161,91,.035)); }
+    .ii-home .home-cta h3 { color:var(--home-ink); font-family:var(--ii-serif); font-size:21px; margin:0 0 5px; }
+    .ii-home .home-cta p { color:var(--home-muted); font-size:11px; margin:0; }
+    .ii-home .home-cta a { flex:0 0 auto; display:inline-flex; align-items:center; gap:8px; border-radius:8px; padding:11px 15px; background:var(--home-gold); color:#171b22; font-size:11px; font-weight:800; }
+    @media (max-width:980px) {
+        .ii-home .featured-layout { grid-template-columns:minmax(0,1.45fr) minmax(230px,.8fr); }
+        .ii-home .story-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width:720px) {
+        .ii-home .home-intro { grid-template-columns:1fr; gap:20px; padding:24px 0 28px; }
+        .ii-home .intro-aside { border-left:0; border-top:1px solid var(--home-line); padding:17px 0 0; }
+        .ii-home .featured-layout { grid-template-columns:1fr; }
+        .ii-home .side-column { min-height:0; }
+        .ii-home .side-note { margin-top:12px; }
+        .ii-home .section-heading { align-items:flex-start; flex-direction:column; }
+        .ii-home .feed-tools { width:100%; }
+        .ii-home .feed-search { width:100%; }
+        .ii-home .home-cta { align-items:flex-start; flex-direction:column; }
+    }
+    @media (max-width:520px) {
+        .ii-home .story-grid { grid-template-columns:1fr; }
+        .ii-home .story-image { height:205px; }
+        .ii-home .feature-card { min-height:390px; }
+        .ii-home .feature-caption { left:19px; right:19px; bottom:19px; }
+        .ii-home .feature-meta { padding:13px 15px; }
+        .ii-home .home-intro h1 { font-size:41px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+        .ii-home *, .ii-home *:before, .ii-home *:after { transition-duration:.01ms !important; animation-duration:.01ms !important; }
+    }
+    html[data-theme="light"] .ii-home .topic-chip:hover,
+    html[data-theme="light"] .ii-home .topic-chip.active { color:#fff; background:#202630; border-color:#202630; }
+    html[data-theme="light"] .ii-home .story-card:hover { box-shadow:0 14px 30px rgba(30,35,42,.08); }
+</style>
 
-<!-- Posts Grid -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    <% if (posts && posts.length > 0) { %>
-        <% posts.forEach(post => { %>
-            <% const isLiked = user && post.likes && post.likes.some(likeId => likeId.toString() === user._id.toString()); %>
-            <% const likeCount = post.likes?.length || 0; %>
-            <% const commentCount = post.comments?.length || 0; %>
-            
-            <!-- Post Card -->
-            <article class="group bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg hover:border-slate-300 transition-all duration-300">
-                <!-- Featured Image -->
-                <% if (post.imageData) { %>
-                    <div class="h-40 bg-gradient-to-br from-slate-200 to-slate-300 overflow-hidden">
-                        <img src="<%= post.imageData %>" alt="<%= post.title %>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                    </div>
-                <% } %>
-                
-                <!-- Post Header -->
-                <div class="p-5 border-b border-slate-100">
-                    <div class="flex items-start justify-between mb-3">
-                        <div class="flex items-center gap-3 flex-1">
-                            <% if (post.authorId && post.authorId.profilePicture) { %>
-                                <img src="<%= post.authorId.profilePicture %>" alt="<%= post.author %>" class="w-10 h-10 rounded-full object-cover">
-                            <% } else { %>
-                                <div class="w-10 h-10 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded-full text-white text-sm font-bold flex items-center justify-center">
-                                    <%= post.author.charAt(0).toUpperCase() %>
-                                </div>
-                            <% } %>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-medium text-slate-900 truncate"><%= post.author %></p>
-                                <p class="text-xs text-slate-500"><%= new Date(post.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %></p>
-                            </div>
-                        </div>
-                        
-                        <!-- Edit/Delete Actions -->
-                        <% if (user && post.authorId && (user._id.toString() === post.authorId.toString() || user.role === 'admin' || user.role === 'superadmin')) { %>
-                            <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <a href="/edit/<%= post._id %>" class="p-2 rounded text-slate-500 hover:bg-slate-100 hover:text-indigo-600 transition" title="Edit">
-                                    <i class="fas fa-edit text-sm"></i>
-                                </a>
-                                <button onclick="deletePost('<%= post._id %>', <%= JSON.stringify(user._id.toString() === post.authorId.toString()) %>, '<%= user.role %>')" 
-                                    class="p-2 rounded text-slate-500 hover:bg-red-50 hover:text-red-600 transition" title="Delete">
-                                    <i class="fas fa-trash text-sm"></i>
-                                </button>
-                            </div>
-                        <% } %>
-                    </div>
-                </div>
-
-                <!-- Post Content -->
-                <div class="p-5">
-                    <% if (post.category) { %><div class="text-xs uppercase tracking-widest text-amber-600 font-semibold mb-2"><%= post.category %></div><% } %>
-                    <h2 class="text-lg font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-indigo-600 transition">
-                        <a href="/post/<%= post.slug || post._id %>"><%= post.title %></a>
-                    </h2>
-                    <p class="text-sm text-slate-600 mb-4 line-clamp-2">
-                        <%= post.excerpt || post.content.substring(0, 150) + '...' %>
-                    </p>
-                </div>
-
-                <!-- Post Footer -->
-                <div class="px-5 py-4 bg-slate-50 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <% if (user) { %>
-                            <button type="button" class="reaction-like flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-red-600 transition"
-                                data-post-id="<%= post._id %>" data-liked="<%= isLiked ? 'true' : 'false' %>">
-                                <i class="<%= isLiked ? 'fas' : 'far' %> fa-heart"></i>
-                                <span class="reaction-count"><%= likeCount %></span>
-                            </button>
-                        <% } else { %>
-                            <a href="/login" class="flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-red-600 transition">
-                                <i class="far fa-heart"></i>
-                                <span><%= likeCount %></span>
-                            </a>
-                        <% } %>
-                        
-                        <a href="/post/<%= post._id %>#comments" class="flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600 transition">
-                            <i class="far fa-comment"></i>
-                            <span><%= commentCount %></span>
-                        </a>
-                    </div>
-                    <span class="text-xs text-slate-500"><%= post.readTime || 5 %> min</span>
-                </div>
-            </article>
-        <% }) %>
-    <% } else { %>
-        <!-- Empty State -->
-        <div class="col-span-full py-16 text-center">
-            <div class="w-16 h-16 bg-slate-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                <i class="fas fa-feather text-2xl text-slate-400"></i>
-            </div>
-            <h3 class="text-lg font-semibold text-slate-900 mb-2">No posts yet</h3>
-            <p class="text-slate-600 mb-4">Be the first to share your thoughts</p>
+<div class="ii-home">
+    <section class="home-intro">
+        <div>
+            <span class="home-kicker">A journal for curious minds</span>
             <% if (user) { %>
-                <a href="/write" class="inline-block px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium transition text-sm">
-                    Write your first post
-                </a>
+                <h1>Good to have you back.<br><em>Find your next read.</em></h1>
+                <p class="home-intro-copy">A thoughtful space for ideas, perspectives, and the people behind them. Explore the latest from the Insight-Ink community.</p>
+            <% } else { %>
+                <h1>Ideas worth reading.<br><em>Stories worth sharing.</em></h1>
+                <p class="home-intro-copy">Discover thoughtful writing from curious people. Explore fresh perspectives across technology, culture, business, creativity, and everyday life.</p>
             <% } %>
         </div>
+        <aside class="intro-aside">
+            <strong>Less noise. More meaning.</strong>
+            <span>Insight-Ink brings independent voices and considered ideas into one calm, welcoming reading experience.</span>
+            <% if (user) { %>
+                <a class="intro-link" href="/write">Share an idea <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <% } else { %>
+                <a class="intro-link" href="/register">Join the conversation <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <% } %>
+        </aside>
+    </section>
+
+    <% if (featuredStory) { %>
+        <section class="featured-layout" aria-label="Featured and reader favourite stories">
+            <article class="feature-card" data-story-card data-category="<%= String(featuredStory.category || 'Stories').toLowerCase() %>" data-search="<%= [featuredStory.title, featuredStory.author, featuredStory.category, storyExcerpt(featuredStory)].join(' ').toLowerCase() %>">
+                <a class="feature-visual" href="/post/<%= featuredStory.slug || featuredStory._id %>" aria-label="Read <%= featuredStory.title %>">
+                    <% if (featuredStory.imageData) { %>
+                        <img src="<%= featuredStory.imageData %>" alt="<%= featuredStory.coverImageAlt || featuredStory.title %>">
+                    <% } else { %>
+                        <span class="feature-visual-placeholder" aria-hidden="true">II</span>
+                    <% } %>
+                    <span class="feature-overline">Featured story</span>
+                    <div class="feature-caption">
+                        <div class="feature-category"><%= featuredStory.category || 'Stories' %></div>
+                        <h2><%= featuredStory.title %></h2>
+                    </div>
+                </a>
+                <div class="feature-meta">
+                    <span class="author-lockup">
+                        <span class="author-avatar">
+                            <% if (featuredStory.authorId && featuredStory.authorId.profilePicture) { %>
+                                <img src="<%= featuredStory.authorId.profilePicture %>" alt="">
+                            <% } else { %><%= initials(featuredStory.author) %><% } %>
+                        </span>
+                        <%= featuredStory.author || 'Insight-Ink writer' %>
+                    </span>
+                    <div class="feature-meta-right">
+                        <span><i class="far fa-calendar" aria-hidden="true"></i> <%= formatDate(featuredStory.createdAt) %></span>
+                        <span><i class="far fa-clock" aria-hidden="true"></i> <%= featuredStory.readTime || 5 %> min read</span>
+                        <% if (user) { %>
+                            <button type="button" class="reaction-like" data-post-id="<%= featuredStory._id %>" data-liked="<%= featuredLiked ? 'true' : 'false' %>" aria-label="<%= featuredLiked ? 'Remove appreciation' : 'Appreciate this story' %>">
+                                <i class="<%= featuredLiked ? 'fas' : 'far' %> fa-heart" aria-hidden="true"></i>
+                                <span class="reaction-count"><%= (featuredStory.likes || []).length %></span>
+                            </button>
+                        <% } else { %>
+                            <a href="/login" aria-label="Sign in to appreciate this story"><i class="far fa-heart" aria-hidden="true"></i> <%= (featuredStory.likes || []).length %></a>
+                        <% } %>
+                        <a href="/post/<%= featuredStory.slug || featuredStory._id %>#comments" aria-label="View comments"><i class="far fa-comment" aria-hidden="true"></i> <%= (featuredStory.comments || []).length %></a>
+                    </div>
+                </div>
+                <% if (user && featuredStory.authorId && (user._id.toString() === featuredStory.authorId.toString() || user.role === 'admin' || user.role === 'superadmin')) { %>
+                    <div class="story-actions" style="padding:0 22px 14px">
+                        <a href="/edit/<%= featuredStory._id %>"><i class="fas fa-pen" aria-hidden="true"></i> Edit</a>
+                        <button type="button" class="delete-story" data-post-id="<%= featuredStory._id %>" data-is-owner="<%= user._id.toString() === featuredStory.authorId.toString() %>" data-role="<%= user.role %>"><i class="fas fa-trash" aria-hidden="true"></i> Delete</button>
+                    </div>
+                <% } %>
+            </article>
+
+            <aside class="side-column">
+                <div class="side-head">
+                    <h3>Reader favourites</h3>
+                    <span>Most loved</span>
+                </div>
+                <div class="favourite-list">
+                    <% readerFavourites.forEach((story, index) => { %>
+                        <div class="favourite-item">
+                            <span class="favourite-number">0<%= index + 1 %></span>
+                            <div>
+                                <a href="/post/<%= story.slug || story._id %>"><%= story.title %></a>
+                                <small><%= story.category || 'Stories' %> · <%= (story.likes || []).length %> appreciations</small>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+                <div class="side-note">
+                    <strong>Make room for a new perspective.</strong>
+                    <p>Take a moment, explore a topic, and follow an idea somewhere unexpected.</p>
+                </div>
+            </aside>
+        </section>
     <% } %>
+
+    <% if (stories.length > 0) { %>
+        <nav class="topic-strip" aria-label="Filter stories by topic">
+            <span class="topic-label">Explore topics</span>
+            <button class="topic-chip active" type="button" data-category-filter="all" aria-pressed="true">All stories</button>
+            <% categoryNames.forEach(category => { %>
+                <button class="topic-chip" type="button" data-category-filter="<%= category.toLowerCase() %>" aria-pressed="false"><%= category %></button>
+            <% }) %>
+        </nav>
+
+        <section class="latest-section" aria-labelledby="latest-heading">
+            <div class="section-heading">
+                <div>
+                    <span class="home-kicker">Fresh from the community</span>
+                    <h2 id="latest-heading">The latest stories</h2>
+                    <p>New perspectives, thoughtful takes, and ideas to carry with you.</p>
+                </div>
+                <div class="feed-tools">
+                    <input class="feed-search" id="story-search" type="search" placeholder="Search stories or writers…" aria-label="Search stories or writers">
+                </div>
+            </div>
+
+            <div class="story-grid" id="story-grid">
+                <% latestStories.forEach(story => { %>
+                    <% const isLiked = user && story.likes && story.likes.some(likeId => likeId.toString() === user._id.toString()); %>
+                    <% const likeCount = story.likes ? story.likes.length : 0; %>
+                    <% const commentCount = story.comments ? story.comments.length : 0; %>
+                    <article class="story-card" data-story-card data-category="<%= String(story.category || 'Stories').toLowerCase() %>" data-search="<%= [story.title, story.author, story.category, storyExcerpt(story), ...(story.tags || [])].join(' ').toLowerCase() %>">
+                        <a class="story-image" href="/post/<%= story.slug || story._id %>">
+                            <% if (story.imageData) { %>
+                                <img src="<%= story.imageData %>" alt="<%= story.coverImageAlt || story.title %>" loading="lazy">
+                            <% } else { %>
+                                <span class="story-image-placeholder" aria-hidden="true"><%= initials(story.category || story.title) %></span>
+                            <% } %>
+                        </a>
+                        <div class="story-content">
+                            <span class="story-category"><%= story.category || 'Stories' %></span>
+                            <h3 class="story-title"><a href="/post/<%= story.slug || story._id %>"><%= story.title %></a></h3>
+                            <p class="story-excerpt"><%= storyExcerpt(story) %></p>
+                            <% if (story.tags && story.tags.length) { %>
+                                <div class="story-tags">
+                                    <% story.tags.slice(0, 2).forEach(tag => { %><span class="story-tag">#<%= tag %></span><% }) %>
+                                </div>
+                            <% } %>
+                            <div class="story-byline">
+                                <span class="author-lockup">
+                                    <span class="author-avatar">
+                                        <% if (story.authorId && story.authorId.profilePicture) { %>
+                                            <img src="<%= story.authorId.profilePicture %>" alt="">
+                                        <% } else { %><%= initials(story.author) %><% } %>
+                                    </span>
+                                    <%= story.author || 'Insight-Ink writer' %>
+                                </span>
+                                <div class="story-stats">
+                                    <% if (user) { %>
+                                        <button type="button" class="reaction-like" data-post-id="<%= story._id %>" data-liked="<%= isLiked ? 'true' : 'false' %>" aria-label="<%= isLiked ? 'Remove appreciation' : 'Appreciate this story' %>">
+                                            <i class="<%= isLiked ? 'fas' : 'far' %> fa-heart" aria-hidden="true"></i>
+                                            <span class="reaction-count"><%= likeCount %></span>
+                                        </button>
+                                    <% } else { %>
+                                        <a href="/login" aria-label="Sign in to appreciate this story"><i class="far fa-heart" aria-hidden="true"></i> <%= likeCount %></a>
+                                    <% } %>
+                                    <a href="/post/<%= story.slug || story._id %>#comments" aria-label="View comments"><i class="far fa-comment" aria-hidden="true"></i> <%= commentCount %></a>
+                                </div>
+                            </div>
+                            <% if (user && story.authorId && (user._id.toString() === story.authorId.toString() || user.role === 'admin' || user.role === 'superadmin')) { %>
+                                <div class="story-byline" style="margin-top:10px;padding-top:10px">
+                                    <span><%= formatDate(story.createdAt) %> · <%= story.readTime || 5 %> min read</span>
+                                    <div class="story-actions">
+                                        <a href="/edit/<%= story._id %>"><i class="fas fa-pen" aria-hidden="true"></i> Edit</a>
+                                        <button type="button" class="delete-story" data-post-id="<%= story._id %>" data-is-owner="<%= user._id.toString() === story.authorId.toString() %>" data-role="<%= user.role %>"><i class="fas fa-trash" aria-hidden="true"></i> Delete</button>
+                                    </div>
+                                </div>
+                            <% } else { %>
+                                <div class="story-byline"><span><%= formatDate(story.createdAt) %></span><span><%= story.readTime || 5 %> min read</span></div>
+                            <% } %>
+                        </div>
+                    </article>
+                <% }) %>
+                <div class="empty-results" id="empty-results">
+                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    <strong>No stories found</strong>
+                    <p>Try a different search or choose another topic.</p>
+                </div>
+            </div>
+        </section>
+    <% } else { %>
+        <section class="empty-state">
+            <i class="fas fa-feather-pointed" aria-hidden="true"></i>
+            <h2>The first story is waiting to be written.</h2>
+            <p>There are no published stories yet. Be the first voice in the room.</p>
+            <% if (user) { %>
+                <a class="intro-link" href="/write">Write the first story <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <% } else { %>
+                <a class="intro-link" href="/register">Create an account <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <% } %>
+        </section>
+    <% } %>
+
+    <section class="home-cta">
+        <div>
+            <% if (user) { %>
+                <h3>Your perspective belongs here.</h3>
+                <p>Start a draft, share what you know, and add another voice to the conversation.</p>
+            <% } else { %>
+                <h3>Have an idea worth sharing?</h3>
+                <p>Join Insight-Ink and publish your first story for a community of curious readers.</p>
+            <% } %>
+        </div>
+        <% if (user) { %>
+            <a href="/write">Start writing <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        <% } else { %>
+            <a href="/register">Become a writer <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+        <% } %>
+    </section>
 </div>
 
 <script>
-document.querySelectorAll('.reaction-like').forEach((button) => {
-    button.addEventListener('click', async () => {
-        const postId = button.dataset.postId;
+(() => {
+    const searchInput = document.getElementById('story-search');
+    const filterButtons = Array.from(document.querySelectorAll('[data-category-filter]'));
+    const storyCards = Array.from(document.querySelectorAll('[data-story-card]'));
+    const emptyResults = document.getElementById('empty-results');
+    let activeCategory = 'all';
 
-        try {
-            const response = await fetch(`/api/posts/${postId}/like`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+    const filterStories = () => {
+        const term = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        let visible = 0;
+
+        storyCards.forEach((card) => {
+            const categoryMatches = activeCategory === 'all' || card.dataset.category === activeCategory;
+            const textMatches = !term || (card.dataset.search || '').includes(term);
+            const show = categoryMatches && textMatches;
+            card.style.display = show ? '' : 'none';
+            if (show) visible += 1;
+        });
+
+        if (emptyResults) emptyResults.style.display = visible === 0 ? 'block' : 'none';
+    };
+
+    filterButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            activeCategory = button.dataset.categoryFilter || 'all';
+            filterButtons.forEach((item) => {
+                const active = item === button;
+                item.classList.toggle('active', active);
+                item.setAttribute('aria-pressed', String(active));
             });
-
-            const data = await response.json();
-            if (!response.ok) {
-                alert(data.message || 'Could not update like.');
-                return;
-            }
-
-            const liked = Boolean(data.isLiked);
-            button.dataset.liked = String(liked);
-            button.dataset.count = String(data.likes);
-            const icon = button.querySelector('i');
-            const count = button.querySelector('.reaction-count');
-
-            if (icon) {
-                icon.className = liked ? 'fas fa-heart' : 'far fa-heart';
-            }
-
-            if (count) {
-                count.textContent = String(data.likes);
-            }
-
-            button.style.color = liked ? 'var(--accent-color)' : 'var(--text-muted)';
-        } catch (error) {
-            console.error(error);
-            alert('Could not update like.');
-        }
+            filterStories();
+        });
     });
-});
 
-function requestDeleteReason(promptText) {
-    return new Promise((resolve) => {
-        const overlay = document.createElement('div');
-        overlay.style.position = 'fixed';
-        overlay.style.inset = '0';
-        overlay.style.background = 'rgba(0, 0, 0, 0.55)';
-        overlay.style.display = 'flex';
-        overlay.style.alignItems = 'center';
-        overlay.style.justifyContent = 'center';
-        overlay.style.zIndex = '2000';
+    if (searchInput) searchInput.addEventListener('input', filterStories);
 
-        const dialog = document.createElement('div');
-        dialog.style.width = 'min(520px, calc(100vw - 32px))';
-        dialog.style.background = 'var(--primary-bg)';
-        dialog.style.border = '1px solid var(--border-color)';
-        dialog.style.borderRadius = '16px';
-        dialog.style.padding = '22px';
-        dialog.style.boxShadow = '0 24px 60px rgba(0, 0, 0, 0.2)';
-
-        const title = document.createElement('h3');
-        title.textContent = 'Delete reason required';
-        title.style.marginBottom = '10px';
-
-        const description = document.createElement('p');
-        description.textContent = promptText;
-        description.style.color = 'var(--text-muted)';
-        description.style.marginBottom = '12px';
-
-        const textarea = document.createElement('textarea');
-        textarea.placeholder = 'Type the reason for this deletion...';
-        textarea.style.width = '100%';
-        textarea.style.minHeight = '120px';
-        textarea.style.resize = 'vertical';
-        textarea.style.padding = '12px';
-        textarea.style.border = '1px solid var(--border-color)';
-        textarea.style.borderRadius = '12px';
-        textarea.style.background = 'var(--secondary-bg)';
-        textarea.style.color = 'var(--text-main)';
-        textarea.style.marginBottom = '16px';
-
-        const actions = document.createElement('div');
-        actions.style.display = 'flex';
-        actions.style.justifyContent = 'flex-end';
-        actions.style.gap = '10px';
-
-        const cancelButton = document.createElement('button');
-        cancelButton.type = 'button';
-        cancelButton.textContent = 'Cancel';
-        cancelButton.className = 'btn-secondary mini';
-
-        const confirmButton = document.createElement('button');
-        confirmButton.type = 'button';
-        confirmButton.textContent = 'Delete';
-        confirmButton.className = 'btn-primary mini';
-
-        const cleanup = () => {
-            overlay.remove();
-        };
-
-        cancelButton.addEventListener('click', () => {
-            cleanup();
-            resolve(null);
-        });
-
-        confirmButton.addEventListener('click', () => {
-            const value = textarea.value.trim();
-            if (!value) {
-                textarea.focus();
-                textarea.style.borderColor = '#ff4d4d';
-                return;
+    document.querySelectorAll('.reaction-like').forEach((button) => {
+        button.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/posts/' + button.dataset.postId + '/like', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    alert(data.message || 'Could not update appreciation.');
+                    return;
+                }
+                const liked = Boolean(data.isLiked);
+                button.dataset.liked = String(liked);
+                button.setAttribute('aria-label', liked ? 'Remove appreciation' : 'Appreciate this story');
+                const icon = button.querySelector('i');
+                const count = button.querySelector('.reaction-count');
+                if (icon) icon.className = liked ? 'fas fa-heart' : 'far fa-heart';
+                if (count) count.textContent = String(data.likes);
+            } catch (error) {
+                console.error('Could not update story appreciation:', error);
+                alert('Could not update appreciation. Please try again.');
             }
-            cleanup();
-            resolve(value);
         });
-
-        actions.append(cancelButton, confirmButton);
-        dialog.append(title, description, textarea, actions);
-        overlay.appendChild(dialog);
-        document.body.appendChild(overlay);
-        textarea.focus();
     });
-}
 
-async function deletePost(id, isOwner, role) {
-    if (!confirm('Are you sure you want to delete this post?')) return;
-    let deleteReason = '';
+    document.querySelectorAll('.delete-story').forEach((button) => {
+        button.addEventListener('click', async () => {
+            if (!window.confirm('Are you sure you want to delete this story?')) return;
+            let deleteReason = '';
+            const isOwner = button.dataset.isOwner === 'true';
+            const role = button.dataset.role;
+            if (!isOwner && (role === 'admin' || role === 'superadmin')) {
+                deleteReason = window.prompt('Enter a reason for deleting this story. The author will receive it as a notice:') || '';
+                if (!deleteReason.trim()) return;
+            }
 
-    if (!isOwner && (role === 'admin' || role === 'superadmin')) {
-        deleteReason = await requestDeleteReason('Enter a reason for deleting this post. This will be shown to the post owner as a notification.');
-        if (deleteReason === null) {
-            return;
-        }
-    }
-
-    try {
-        const res = await fetch(`/api/posts/${id}`, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ deleteReason })
+            button.disabled = true;
+            try {
+                const response = await fetch('/api/posts/' + button.dataset.postId, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deleteReason: deleteReason.trim() })
+                });
+                const data = response.ok ? null : await response.json();
+                if (response.ok) {
+                    const card = button.closest('[data-story-card]');
+                    if (card) card.remove();
+                    filterStories();
+                } else {
+                    alert((data && data.message) || 'Could not delete this story.');
+                    button.disabled = false;
+                }
+            } catch (error) {
+                console.error('Could not delete story:', error);
+                alert('Could not delete this story. Please try again.');
+                button.disabled = false;
+            }
         });
-        if (res.ok) location.reload();
-        else {
-            const data = await res.json();
-            alert(data.message || 'Error deleting post');
-        }
-    } catch (err) {
-        console.error(err);
-    }
-}
+    });
+})();
 </script>
 
 <%- include('partials/footer') %>
