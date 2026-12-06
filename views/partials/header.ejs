@@ -14,7 +14,13 @@
         }
     </script>
 
-    <title>Insight-Ink</title>
+    <% const pagePost = (typeof post !== 'undefined' && post) ? post : null; %>
+    <title><%= pagePost ? (pagePost.metaTitle || pagePost.title || 'Insight-Ink') : 'Insight-Ink' %></title>
+    <meta name="description" content="<%= pagePost ? (pagePost.metaDescription || pagePost.excerpt || 'Read thoughtful stories and perspectives on Insight-Ink.') : 'Read thoughtful stories and perspectives on Insight-Ink.' %>">
+    <meta property="og:type" content="<%= pagePost ? 'article' : 'website' %>">
+    <meta property="og:title" content="<%= pagePost ? (pagePost.metaTitle || pagePost.title || 'Insight-Ink') : 'Insight-Ink' %>">
+    <meta property="og:description" content="<%= pagePost ? (pagePost.metaDescription || pagePost.excerpt || 'Read thoughtful stories and perspectives on Insight-Ink.') : 'Read thoughtful stories and perspectives on Insight-Ink.' %>">
+    <% if (pagePost && pagePost.imageData) { %><meta property="og:image" content="<%= pagePost.imageData %>"><% } %>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
