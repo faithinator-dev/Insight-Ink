@@ -23,7 +23,7 @@ const slugify = (value) => String(value || '')
 const plainText = (value) => String(value || '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 
 const parseTags = (value) => {
@@ -42,7 +42,7 @@ const parseTags = (value) => {
 };
 
 const readMinutes = (content, supplied) => {
-    const words = plainText(content).split(/\\s+/).filter(Boolean).length;
+    const words = plainText(content).split(/\s+/).filter(Boolean).length;
     const calculated = Math.max(1, Math.ceil(words / 200));
     const requested = Number(supplied);
     return Number.isFinite(requested) && requested > 0 ? Math.min(120, requested) : calculated;
@@ -137,7 +137,9 @@ exports.getPosts = async (req, res) => {
 exports.getPost = async (req, res) => {
     try {
         const post = await Post.findById(req.params.id);
-        if (!post) return res.status(404).json({ message: 'Post not found' });
+        if (!post || (post.status === 'draft' && (!res.locals.user || (post.authorId.toString() !== res.locals.user._id.toString() && !['admin', 'superadmin'].includes(res.locals.user.role))))) {
+            return res.status(404).json({ message: 'Post not found' });
+        }
         res.json(post);
     } catch (error) {
         console.error('getPost error:', error);
@@ -232,6 +234,7 @@ exports.addComment = async (req, res) => {
         const { text } = req.body;
         const post = await Post.findById(req.params.id);
         if (!post) return res.status(404).json({ message: 'Post not found' });
+        if (post.allowComments === false) return res.status(403).json({ message: 'Comments are turned off for this story.' });
 
         ensurePostArrays(post);
 
@@ -509,6 +512,7 @@ exports.addReply = async (req, res) => {
         const { text, commentId } = req.body;
         const post = await Post.findById(req.params.id);
         if (!post) return res.status(404).json({ message: 'Post not found' });
+        if (post.allowComments === false) return res.status(403).json({ message: 'Comments are turned off for this story.' });
         ensurePostArrays(post);
 
         const comment = post.comments.id(commentId);
