@@ -428,7 +428,7 @@ const composerTags = Array.isArray(composerPost.tags) ? composerPost.tags : [];
   let localTimer = null;
   let selectedCover = null;
   let removeCover = false;
-  let slugWasEdited = Boolean(slugField.value);
+  let slugWasEdited = Boolean(slugField.value && slugField.value !== slugify(title.value));
   let isSaving = false;
 
   const setSaveState = (message, state) => {
@@ -557,6 +557,7 @@ const composerTags = Array.isArray(composerPost.tags) ? composerPost.tags : [];
         coverImageAlt: $('ii-cover-alt').value,
         coverImageCaption: $('ii-cover-caption').value,
         tags,
+        allowComments: $('ii-allow-comments').checked,
         savedAt: new Date().toISOString()
       };
       try {
@@ -587,6 +588,7 @@ const composerTags = Array.isArray(composerPost.tags) ? composerPost.tags : [];
     $('ii-meta-description').value = data.metaDescription || '';
     $('ii-cover-alt').value = data.coverImageAlt || '';
     $('ii-cover-caption').value = data.coverImageCaption || '';
+    $('ii-allow-comments').checked = data.allowComments !== false;
     tags = Array.isArray(data.tags) ? data.tags : tags;
     if (editor) editor.setContent(data.content || '');
     else contentField.value = data.content || '';
@@ -734,6 +736,7 @@ const composerTags = Array.isArray(composerPost.tags) ? composerPost.tags : [];
     const reader = new FileReader();
     reader.onload = () => {
       coverPreviewImg.src = reader.result;
+      coverPreviewImg.alt = $('ii-cover-alt').value.trim();
       coverPreview.style.display = 'block';
       coverFields.style.display = 'block';
       $('ii-cover-file-name').textContent = file.name;
@@ -760,6 +763,7 @@ const composerTags = Array.isArray(composerPost.tags) ? composerPost.tags : [];
   $('ii-tag-input').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); addTag(); } });
   $('ii-refresh-drafts').addEventListener('click', loadServerDrafts);
   $('ii-cover-file').addEventListener('change', event => chooseCoverFile(event.target.files[0]));
+  $('ii-cover-alt').addEventListener('input', () => { coverPreviewImg.alt = $('ii-cover-alt').value.trim(); });
   $('ii-cover-remove').addEventListener('click', () => {
     selectedCover = null;
     coverInput.value = '';
