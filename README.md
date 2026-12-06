@@ -8,6 +8,7 @@ An Express + EJS + MongoDB blog platform with JWT cookie authentication, post in
 
 - **Authentication** (JWT stored in an **httpOnly cookie**)
   - Register / Login / Logout
+  - Forgot password with single-use, 15-minute email reset links
   - Protected HTML pages: **Profile**, **Inbox**, **Write**, **Edit**
   - Role-based access: `user`, `admin`, `superadmin`
 - **Posts**
@@ -75,7 +76,10 @@ JWT_SECRET=change-me-to-a-long-random-string
 JWT_EXPIRE=30d
 JWT_COOKIE_EXPIRE=30
 
-# SMTP (used for sending admin notices and contact form emails)
+# Public app URL (used to build password reset links)
+APP_URL=https://your-production-domain.example
+
+# SMTP (used for password recovery, admin notices and contact form emails)
 SMTP_HOST=smtp.your-provider.com
 SMTP_PORT=587
 SMTP_SECURE=false   # set true if using port 465
@@ -88,7 +92,9 @@ MAIL_TO=destination-email-or-inbox
 ```
 
 Notes:
-- If SMTP variables are not fully configured, email sending will fail, but the app can still run.
+- If SMTP variables are not configured, password-reset emails cannot be sent, but the app can still run.
+- Set `APP_URL` to the public production origin so reset links point to the correct site. Vercel's `VERCEL_URL` is used as a fallback.
+- Reset tokens are stored as SHA-256 hashes, expire after 15 minutes, and are invalidated after one use. Resetting a password also invalidates older JWT sessions.
 - JWT is stored in a cookie named **`token`**.
 
 ---
@@ -123,6 +129,8 @@ npm start
 
 - `POST /api/register` - `{ name, email, password }`
 - `POST /api/login` - `{ email, password }`
+- `POST /api/forgot-password` - `{ email }`
+- `POST /api/reset-password` - `{ token, password, confirmPassword }`
 - `GET /logout` - clears `token` cookie (HTML redirect to `/login`)
 - `PUT /api/profile` - update profile (multipart/form-data or JSON)
 
@@ -168,6 +176,8 @@ These routes render EJS views:
 - `GET /` - posts list
 - `GET /login` - login page
 - `GET /register` - register page
+- `GET /forgot-password` - request a password reset email
+- `GET /reset-password/:token` - choose a new password
 - `GET /profile` - protected
 - `GET /inbox` - protected notifications
 - `GET /post/:id` - single post

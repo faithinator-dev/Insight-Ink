@@ -1,12 +1,8 @@
     </main>
-
-    <!-- Footer -->
     <footer class="border-t border-slate-200 bg-slate-50 mt-16 py-8">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
-                <p class="text-slate-600 text-sm">
-                    &copy; 2026 Insight-Ink. All rights reserved.
-                </p>
+                <p class="text-slate-600 text-sm">&copy; 2026 Insight-Ink. All rights reserved.</p>
                 <div class="flex gap-6 text-sm text-slate-600">
                     <a href="#" class="hover:text-indigo-600 transition">Privacy</a>
                     <a href="#" class="hover:text-indigo-600 transition">Terms</a>
@@ -15,45 +11,36 @@
             </div>
         </div>
     </footer>
-
     <script>
         (() => {
-            const storageKey = 'insight-ink-gold-accent';
-            const toggle = document.getElementById('gold-accent-toggle');
+            const toggle = document.getElementById('theme-toggle');
             const root = document.documentElement;
-            let goldEnabled = true;
+            const storageKey = 'insight-ink-theme';
+            let theme = root.getAttribute('data-theme') || 'dark';
 
-            try {
-                goldEnabled = localStorage.getItem(storageKey) !== 'false';
-            } catch (error) {
-                goldEnabled = true;
-            }
-
-            const applyAppearance = (enabled) => {
-                root.setAttribute('data-gold-accent', enabled ? 'true' : 'false');
+            const applyTheme = (nextTheme) => {
+                theme = nextTheme === 'light' ? 'light' : 'dark';
+                root.setAttribute('data-theme', theme);
                 if (!toggle) return;
-                toggle.setAttribute('aria-pressed', String(enabled));
-                toggle.setAttribute('aria-label', enabled ? 'Gold accent is on' : 'Gold accent is off');
-                toggle.title = enabled ? 'Turn off the gold accent' : 'Turn on the gold accent';
+                const labelText = theme === 'dark' ? 'Light mode' : 'Dark mode';
+                toggle.setAttribute('aria-label', 'Switch to ' + labelText.toLowerCase());
+                toggle.setAttribute('title', 'Switch to ' + labelText.toLowerCase());
+                toggle.setAttribute('aria-pressed', String(theme === 'light'));
+                const icon = document.getElementById('theme-toggle-icon');
+                if (icon) icon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
                 const label = toggle.querySelector('.appearance-label');
-                if (label) label.textContent = enabled ? 'Gold accent' : 'Gold off';
+                if (label) label.textContent = labelText;
             };
 
-            applyAppearance(goldEnabled);
-
+            applyTheme(theme);
             if (toggle) {
                 toggle.addEventListener('click', () => {
-                    goldEnabled = !goldEnabled;
-                    try {
-                        localStorage.setItem(storageKey, String(goldEnabled));
-                    } catch (error) {
-                        /* The setting still applies for this page view. */
-                    }
-                    applyAppearance(goldEnabled);
+                    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+                    try { localStorage.setItem(storageKey, nextTheme); } catch (error) { /* Current-page preference still applies. */ }
+                    applyTheme(nextTheme);
                 });
             }
         })();
     </script>
-
 </body>
 </html>

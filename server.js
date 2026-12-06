@@ -19,6 +19,9 @@ const app = express();
 // Connect to MongoDB
 connectDB();
 
+// Trust the hosting proxy so reset links use the public HTTPS origin.
+app.set('trust proxy', 1);
+
 // View engine setup
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -40,7 +43,7 @@ app.use(async (req, res, next) => {
         try {
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
             const foundUser = await User.findById(decoded.id);
-            if (foundUser) {
+            if (foundUser && (decoded.tokenVersion || 0) === (foundUser.tokenVersion || 0)) {
                 res.locals.user = foundUser;
                 
                 // Load unread notification count
@@ -59,6 +62,7 @@ app.use(async (req, res, next) => {
             // Token invalid or expired
             res.clearCookie('token');
         }
+        if (!res.locals.user) res.clearCookie('token');
     }
     next();
 });

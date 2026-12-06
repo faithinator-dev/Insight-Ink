@@ -24,6 +24,11 @@ exports.protect = async (req, res, next) => {
         if (!req.user) {
             return res.status(401).json({ message: 'User not found' });
         }
+        if ((decoded.tokenVersion || 0) !== (req.user.tokenVersion || 0)) {
+            res.clearCookie('token');
+            if (req.accepts('html')) return res.redirect('/login');
+            return res.status(401).json({ message: 'Your session has expired. Please sign in again.' });
+        }
         next();
     } catch (err) {
         if (req.accepts('html')) {
