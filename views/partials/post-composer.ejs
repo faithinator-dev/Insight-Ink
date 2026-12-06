@@ -1,0 +1,888 @@
+<%
+const composerPost = (typeof post !== 'undefined' && post) ? post : {};
+const composerIsEdit = Boolean(composerPost._id);
+const composerStatus = composerPost.status || 'published';
+const composerCategories = ['Stories', 'Technology', 'Design', 'Business', 'Culture', 'Education', 'Lifestyle', 'Opinion', 'Tutorials', 'Reviews', 'Personal'];
+const composerTags = Array.isArray(composerPost.tags) ? composerPost.tags : [];
+%>
+
+<style>
+.ii-composer { color: var(--ii-text); }
+.ii-composer * { box-sizing: border-box; }
+.ii-composer-shell { max-width: 1440px; margin: 0 auto; }
+.ii-composer-topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0 20px; border-bottom:1px solid var(--ii-border); margin-bottom:24px; }
+.ii-composer-brand { display:flex; align-items:center; gap:12px; min-width:0; }
+.ii-composer-mark { width:38px; height:38px; display:grid; place-items:center; border:1px solid rgba(198,161,91,.32); color:var(--ii-accent); border-radius:12px; background:rgba(198,161,91,.08); }
+.ii-composer-kicker { color:var(--ii-muted); font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; }
+.ii-composer-subline { color:var(--ii-muted-soft); font-size:12px; margin-top:2px; }
+.ii-composer-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+.ii-composer-btn { border:1px solid var(--ii-border); background:#142033; color:var(--ii-text-soft); padding:10px 13px; border-radius:9px; font-size:12px; font-weight:700; cursor:pointer; transition:.18s ease; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.ii-composer-btn:hover { border-color:rgba(198,161,91,.55); color:var(--ii-text); transform:translateY(-1px); }
+.ii-composer-btn:disabled { opacity:.55; cursor:wait; transform:none; }
+.ii-composer-btn.primary { background:var(--ii-accent); color:#171b22; border-color:var(--ii-accent); }
+.ii-composer-btn.primary:hover { background:var(--ii-accent-hover); color:#171b22; }
+.ii-composer-btn.ghost { background:transparent; }
+.ii-save-state { color:var(--ii-muted-soft); font-size:11px; white-space:nowrap; display:inline-flex; align-items:center; gap:7px; }
+.ii-save-state::before { content:''; width:7px; height:7px; border-radius:50%; background:#64748b; }
+.ii-save-state.saved::before { background:#63b58a; }
+.ii-save-state.saving::before { background:var(--ii-accent); }
+.ii-composer-grid { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:22px; align-items:start; }
+.ii-composer-main { min-width:0; }
+.ii-composer-side { display:flex; flex-direction:column; gap:14px; position:sticky; top:90px; }
+.ii-panel { background:var(--ii-surface); border:1px solid var(--ii-border); border-radius:13px; overflow:hidden; }
+.ii-panel-head { padding:15px 16px; border-bottom:1px solid var(--ii-border); display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ii-panel-title { font-family:var(--ii-serif); color:var(--ii-text); font-size:15px; font-weight:700; }
+.ii-panel-body { padding:16px; }
+.ii-field { margin-bottom:16px; }
+.ii-field:last-child { margin-bottom:0; }
+.ii-field label, .ii-field-label { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--ii-text-soft); font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:800; margin-bottom:8px; }
+.ii-hint { color:var(--ii-muted-soft); font-size:11px; line-height:1.55; margin-top:6px; }
+.ii-input, .ii-select, .ii-textarea { width:100%; min-width:0; background:#0c1625 !important; border:1px solid var(--ii-border) !important; color:var(--ii-text) !important; border-radius:8px !important; padding:11px 12px !important; outline:none; font:inherit; font-size:13px; transition:border-color .18s, box-shadow .18s; }
+.ii-input:focus, .ii-select:focus, .ii-textarea:focus { border-color:var(--ii-accent) !important; box-shadow:0 0 0 3px rgba(198,161,91,.12) !important; }
+.ii-input::placeholder, .ii-textarea::placeholder { color:#778498; }
+.ii-textarea { resize:vertical; min-height:80px; line-height:1.6; }
+.ii-title-input { font-family:var(--ii-serif) !important; font-size:clamp(29px,4vw,46px) !important; line-height:1.18 !important; letter-spacing:-.04em; font-weight:700 !important; padding:5px 0 10px !important; border:0 !important; border-bottom:1px solid var(--ii-border) !important; border-radius:0 !important; background:transparent !important; color:var(--ii-text) !important; box-shadow:none !important; }
+.ii-title-input:focus { border-bottom-color:var(--ii-accent) !important; box-shadow:none !important; }
+.ii-title-input::placeholder { color:#667488; }
+.ii-title-meta { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin:8px 0 19px; color:var(--ii-muted-soft); font-size:11px; }
+.ii-cover-zone { border:1px dashed #45556b; background:#0d1827; border-radius:11px; min-height:146px; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; cursor:pointer; transition:border-color .18s,background .18s; }
+.ii-cover-zone:hover, .ii-cover-zone.dragover { border-color:var(--ii-accent); background:rgba(198,161,91,.055); }
+.ii-cover-zone i { display:block; font-size:23px; color:var(--ii-accent); margin-bottom:9px; }
+.ii-cover-zone strong { display:block; color:var(--ii-text-soft); font-size:12px; }
+.ii-cover-zone span { display:block; color:var(--ii-muted-soft); font-size:11px; margin-top:5px; }
+.ii-cover-preview { position:relative; margin-top:12px; border:1px solid var(--ii-border); border-radius:10px; overflow:hidden; background:#0c1625; }
+.ii-cover-preview img { display:block; width:100%; max-height:280px; object-fit:cover; }
+.ii-cover-preview-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 11px; font-size:11px; color:var(--ii-muted); }
+.ii-mini-btn { border:0; background:transparent; color:var(--ii-accent); font-size:11px; font-weight:700; cursor:pointer; }
+.ii-editor-card { background:#0e1928; border:1px solid var(--ii-border); border-radius:12px; overflow:hidden; }
+.ii-editor-head { padding:14px 15px; border-bottom:1px solid var(--ii-border); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
+.ii-editor-heading { color:var(--ii-text); font-family:var(--ii-serif); font-size:16px; }
+.ii-editor-sub { color:var(--ii-muted-soft); font-size:11px; margin-top:3px; }
+.ii-template-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.ii-template-select { background:#132136 !important; color:var(--ii-text-soft) !important; border:1px solid var(--ii-border) !important; padding:8px 10px !important; border-radius:8px !important; font-size:11px !important; max-width:190px; }
+.ii-stylebar { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:9px 10px; background:#142236; border-bottom:1px solid var(--ii-border); }
+.ii-stylebar-label { font-size:10px; color:var(--ii-muted-soft); text-transform:uppercase; letter-spacing:.1em; font-weight:800; padding:0 7px 0 2px; }
+.ii-style-btn { min-width:31px; height:30px; padding:0 9px; border:1px solid transparent; border-radius:6px; background:transparent; color:var(--ii-text-soft); cursor:pointer; font-size:11px; font-weight:700; }
+.ii-style-btn:hover { border-color:rgba(198,161,91,.35); background:rgba(198,161,91,.1); color:var(--ii-accent-hover); }
+.ii-style-sep { width:1px; height:19px; background:var(--ii-border); margin:0 4px; }
+.ii-editor-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px; border-top:1px solid var(--ii-border); color:var(--ii-muted-soft); font-size:10px; }
+.ii-writing-stats { display:flex; align-items:center; flex-wrap:wrap; gap:13px; }
+.ii-writing-stats strong { color:var(--ii-text-soft); font-weight:700; }
+.ii-score-pill { padding:4px 8px; background:#182a3e; color:var(--ii-accent-hover); border-radius:999px; font-size:10px; font-weight:800; }
+.ii-progress { height:4px; width:100%; background:#1d2a3b; overflow:hidden; border-radius:99px; }
+.ii-progress span { height:100%; width:0; display:block; background:linear-gradient(90deg,#8b6d3d,#d1b06c); transition:width .2s ease; }
+.ii-checklist { display:flex; flex-direction:column; gap:9px; }
+.ii-check { display:flex; align-items:flex-start; gap:9px; color:var(--ii-muted); font-size:11px; line-height:1.45; }
+.ii-check i { width:13px; margin-top:2px; color:#64748b; }
+.ii-check.done { color:#bfcbbf; }
+.ii-check.done i { color:#70b18d; }
+.ii-tag-entry { display:flex; gap:6px; }
+.ii-tag-entry input { flex:1; min-width:0; }
+.ii-tag-entry button { flex:0 0 auto; }
+.ii-tag-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+.ii-tag-chip { display:inline-flex; align-items:center; gap:6px; border:1px solid #34465e; border-radius:999px; background:#17263a; color:#c9d2df; padding:5px 8px; font-size:10px; }
+.ii-tag-chip button { color:var(--ii-muted); background:none; border:0; padding:0 2px; cursor:pointer; }
+.ii-draft-list { display:flex; flex-direction:column; gap:7px; }
+.ii-draft-item { text-align:left; width:100%; padding:9px 10px; border:1px solid var(--ii-border); border-radius:8px; background:#101c2d; cursor:pointer; }
+.ii-draft-item:hover { border-color:rgba(198,161,91,.5); }
+.ii-draft-item strong { display:block; color:var(--ii-text-soft); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ii-draft-item span { display:block; color:var(--ii-muted-soft); font-size:10px; margin-top:4px; }
+.ii-seo-preview { border:1px solid var(--ii-border); background:#0c1625; border-radius:9px; padding:12px; }
+.ii-seo-preview small { color:var(--ii-muted-soft); font-size:10px; }
+.ii-seo-preview strong { display:block; color:#d6c18e; font-size:14px; margin:5px 0 3px; font-weight:600; }
+.ii-seo-preview p { color:var(--ii-muted); font-size:11px; line-height:1.5; margin:0; }
+.ii-count { color:var(--ii-muted-soft); font-size:10px; font-weight:600; }
+.ii-count.warn { color:#d7a36d; }
+.ii-switch-row { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--ii-text-soft); font-size:12px; }
+.ii-switch-row input { width:17px; height:17px; accent-color:var(--ii-accent); }
+.ii-shortcuts { display:grid; grid-template-columns:1fr auto; gap:8px; color:var(--ii-muted-soft); font-size:10px; }
+.ii-shortcuts kbd { border:1px solid #3b4b61; background:#0c1625; color:#ced6df; padding:2px 5px; border-radius:4px; font-size:9px; }
+.ii-modal { position:fixed; inset:0; z-index:3000; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(4,8,14,.84); backdrop-filter:blur(7px); }
+.ii-modal.open { display:flex; }
+.ii-modal-card { background:#111c2b; border:1px solid var(--ii-border); border-radius:14px; width:min(920px,100%); max-height:92vh; overflow:auto; box-shadow:0 24px 90px rgba(0,0,0,.4); }
+.ii-modal-top { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#111c2b; border-bottom:1px solid var(--ii-border); padding:14px 18px; z-index:1; }
+.ii-preview-body { padding:clamp(20px,5vw,58px); color:#273244; background:#f3eee4; min-height:350px; }
+.ii-preview-body h1,.ii-preview-body h2,.ii-preview-body h3 { font-family:Georgia,serif; color:#1b2836; }
+.ii-preview-body p { line-height:1.8; }
+.ii-preview-title { font-family:Georgia,serif; font-size:clamp(30px,5vw,46px); color:#172333; line-height:1.12; margin:0 0 14px; }
+.ii-preview-excerpt { color:#5d6873; font-size:17px; line-height:1.7; margin-bottom:28px; }
+.ii-focus-mode .ii-composer-grid { grid-template-columns:1fr; }
+.ii-focus-mode .ii-composer-side { display:none; }
+.ii-focus-mode .ii-composer-shell { max-width:1000px; }
+.ii-form-error { color:#f0a9a2; background:#3b2025; border:1px solid #714047; border-radius:8px; padding:10px 12px; font-size:12px; display:none; margin-bottom:14px; }
+.ii-form-error.visible { display:block; }
+.ii-publish-state { color:var(--ii-accent-hover); font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; }
+#content_ifr { background:#f4efe5 !important; }
+.tox.tox-tinymce { border:1px solid #d8d0c2 !important; border-radius:0 !important; overflow:hidden !important; }
+.tox .tox-editor-header { box-shadow:none !important; border-bottom:1px solid #e4ded3 !important; }
+.tox .tox-toolbar__primary, .tox .tox-toolbar-overlord { background:#eee8dc !important; }
+.tox .tox-statusbar { background:#f5f0e7 !important; border-top:1px solid #e4ded3 !important; }
+.tox .tox-statusbar__text-container, .tox .tox-statusbar__path-item { color:#66717c !important; }
+.tox .tox-tbtn { color:#35404d !important; }
+.tox .tox-tbtn:hover { background:#ded4c4 !important; }
+@media (max-width:1050px) { .ii-composer-grid { grid-template-columns:minmax(0,1fr) 275px; gap:14px; } }
+@media (max-width:820px) {
+  .ii-composer-grid { grid-template-columns:1fr; }
+  .ii-composer-side { position:static; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ii-composer-side .ii-panel:first-child { grid-column:1/-1; }
+}
+@media (max-width:600px) {
+  .ii-composer-topbar { align-items:flex-start; flex-direction:column; }
+  .ii-composer-actions { width:100%; justify-content:space-between; }
+  .ii-composer-actions .ii-composer-btn { flex:1; }
+  .ii-composer-side { display:flex; }
+  .ii-editor-head { align-items:flex-start; flex-direction:column; }
+  .ii-title-input { font-size:32px !important; }
+  .ii-modal { padding:8px; }
+  .ii-modal-card { max-height:96vh; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ii-composer *, .ii-composer *::before, .ii-composer *::after { transition:none !important; animation:none !important; }
+}
+</style>
+
+<div class="ii-composer" id="ii-composer">
+  <div class="ii-composer-shell">
+    <header class="ii-composer-topbar">
+      <div class="ii-composer-brand">
+        <div class="ii-composer-mark"><i class="fas fa-feather-alt"></i></div>
+        <div>
+          <div class="ii-composer-kicker"><%= composerIsEdit ? 'Story workspace' : 'New story workspace' %></div>
+          <div class="ii-composer-subline"><span id="ii-save-state" class="ii-save-state">Not saved yet</span></div>
+        </div>
+      </div>
+      <div class="ii-composer-actions">
+        <button type="button" id="ii-focus-toggle" class="ii-composer-btn ghost" title="Hide the side panels"><i class="fas fa-expand"></i><span>Focus</span></button>
+        <button type="button" id="ii-preview-open" class="ii-composer-btn"><i class="far fa-eye"></i><span>Preview</span></button>
+        <button type="button" id="ii-save-draft" class="ii-composer-btn"><i class="far fa-save"></i><span>Save draft</span></button>
+        <button type="button" id="ii-publish" class="ii-composer-btn primary"><i class="fas fa-paper-plane"></i><span><%= composerStatus === 'published' && composerIsEdit ? 'Update story' : 'Publish story' %></span></button>
+      </div>
+    </header>
+
+    <form id="ii-composer-form" data-post-id="<%= composerPost._id || '' %>" data-original-status="<%= composerStatus %>">
+      <div id="ii-form-error" class="ii-form-error" role="alert"></div>
+      <div class="ii-composer-grid">
+        <main class="ii-composer-main">
+          <div style="margin-bottom:16px">
+            <div class="ii-composer-kicker" style="margin-bottom:8px">The story starts here</div>
+            <input class="ii-input ii-title-input" id="ii-title" name="title" maxlength="120" required value="<%= composerPost.title || '' %>" placeholder="Give your story a thoughtful title..." aria-label="Story title">
+            <div class="ii-title-meta">
+              <span id="ii-title-guidance">A clear title gives readers a reason to begin.</span>
+              <span><strong id="ii-title-count">0</strong>/120</span>
+            </div>
+          </div>
+
+          <section class="ii-panel" style="margin-bottom:15px">
+            <div class="ii-panel-head">
+              <div>
+                <div class="ii-panel-title">Cover image</div>
+                <div class="ii-hint" style="margin-top:3px">A strong image gives your story its first impression.</div>
+              </div>
+              <span class="ii-score-pill">Optional · 5 MB max</span>
+            </div>
+            <div class="ii-panel-body">
+              <input type="file" id="ii-cover-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+              <label for="ii-cover-file" id="ii-cover-drop" class="ii-cover-zone">
+                <span>
+                  <i class="fas fa-image"></i>
+                  <strong>Drop a cover image here or browse files</strong>
+                  <span>JPEG, PNG, WebP or GIF · Up to 5 MB</span>
+                </span>
+              </label>
+              <div id="ii-cover-preview" class="ii-cover-preview" style="<%= composerPost.imageData ? '' : 'display:none' %>">
+                <img id="ii-cover-preview-img" src="<%= composerPost.imageData || '' %>" alt="<%= composerPost.coverImageAlt || '' %>">
+                <div class="ii-cover-preview-bar">
+                  <span id="ii-cover-file-name"><%= composerPost.imageData ? 'Current cover image' : 'Selected cover image' %></span>
+                  <button type="button" class="ii-mini-btn" id="ii-cover-remove">Remove image</button>
+                </div>
+              </div>
+              <div id="ii-cover-fields" style="<%= composerPost.imageData ? '' : 'display:none' %>; margin-top:12px">
+                <div class="ii-field">
+                  <label for="ii-cover-alt">Image description <span class="ii-count">Accessibility</span></label>
+                  <input class="ii-input" id="ii-cover-alt" maxlength="180" value="<%= composerPost.coverImageAlt || '' %>" placeholder="Describe what the image shows">
+                </div>
+                <div class="ii-field">
+                  <label for="ii-cover-caption">Image caption</label>
+                  <input class="ii-input" id="ii-cover-caption" maxlength="240" value="<%= composerPost.coverImageCaption || '' %>" placeholder="Optional caption or photo credit">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="ii-panel" style="margin-bottom:15px">
+            <div class="ii-panel-body">
+              <div class="ii-field">
+                <label for="ii-excerpt">Story summary <span id="ii-excerpt-count" class="ii-count">0 / 160</span></label>
+                <textarea id="ii-excerpt" class="ii-textarea" rows="3" maxlength="160" placeholder="Give readers a useful preview of what this story covers..."><%= composerPost.excerpt || '' %></textarea>
+                <div class="ii-hint"><button type="button" id="ii-generate-excerpt" class="ii-mini-btn">Create summary from opening paragraph</button> · Keep it clear and specific.</div>
+              </div>
+            </div>
+          </div>
+
+          <section class="ii-editor-card">
+            <div class="ii-editor-head">
+              <div>
+                <div class="ii-editor-heading">Your article</div>
+                <div class="ii-editor-sub">Rich text editor · No Markdown required</div>
+              </div>
+              <div class="ii-template-row">
+                <label for="ii-template" class="ii-hint" style="margin:0">Start with a structure</label>
+                <select id="ii-template" class="ii-template-select">
+                  <option value="">Choose a template…</option>
+                  <option value="editorial">Editorial feature</option>
+                  <option value="howto">Step-by-step guide</option>
+                  <option value="opinion">Opinion / Perspective</option>
+                  <option value="review">Product or book review</option>
+                  <option value="case">Case study</option>
+                  <option value="list">List article</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="ii-stylebar" role="toolbar" aria-label="Quick writing styles">
+              <span class="ii-stylebar-label">Style bar</span>
+              <button type="button" class="ii-style-btn" data-format="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+              <button type="button" class="ii-style-btn" data-format="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+              <button type="button" class="ii-style-btn" data-format="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+              <button type="button" class="ii-style-btn" data-format="strikethrough" title="Strikethrough"><s>S</s></button>
+              <span class="ii-style-sep"></span>
+              <button type="button" class="ii-style-btn" data-format="h2" title="Section heading">H2</button>
+              <button type="button" class="ii-style-btn" data-format="h3" title="Small heading">H3</button>
+              <button type="button" class="ii-style-btn" data-format="blockquote" title="Pull quote"><i class="fas fa-quote-left"></i></button>
+              <span class="ii-style-sep"></span>
+              <button type="button" class="ii-style-btn" data-format="bullist" title="Bullet list"><i class="fas fa-list-ul"></i></button>
+              <button type="button" class="ii-style-btn" data-format="numlist" title="Numbered list"><i class="fas fa-list-ol"></i></button>
+              <button type="button" class="ii-style-btn" data-format="alignleft" title="Align left"><i class="fas fa-align-left"></i></button>
+              <button type="button" class="ii-style-btn" data-format="aligncenter" title="Align center"><i class="fas fa-align-center"></i></button>
+              <span class="ii-style-sep"></span>
+              <button type="button" class="ii-style-btn" data-insert="callout" title="Insert key takeaway"><i class="fas fa-lightbulb"></i></button>
+              <button type="button" class="ii-style-btn" data-insert="divider" title="Insert divider"><i class="fas fa-minus"></i></button>
+              <button type="button" class="ii-style-btn" data-insert="code" title="Insert code block"><i class="fas fa-code"></i></button>
+            </div>
+
+            <textarea id="ii-content" name="content" required><%= composerPost.content || '' %></textarea>
+
+            <div class="ii-editor-foot">
+              <div class="ii-writing-stats">
+                <span><strong id="ii-word-count">0</strong> words</span>
+                <span><strong id="ii-char-count">0</strong> characters</span>
+                <span><strong id="ii-read-time">1</strong> min read</span>
+                <span><strong id="ii-heading-count">0</strong> headings</span>
+              </div>
+              <span class="ii-score-pill" id="ii-writing-score">Draft quality: building</span>
+            </div>
+          </section>
+          <div class="ii-hint" style="margin-top:10px">Your editor supports headings, links, images, tables, lists, quotes, code blocks, alignment, text colour, and undo/redo. Use the native toolbar above the page to access the full set.</div>
+        </main>
+
+        <aside class="ii-composer-side">
+          <section class="ii-panel">
+            <div class="ii-panel-head">
+              <div class="ii-panel-title">Publishing</div>
+              <span class="ii-publish-state" id="ii-status-label"><%= composerStatus %></span>
+            </div>
+            <div class="ii-panel-body">
+              <div class="ii-field">
+                <label for="ii-category">Category</label>
+                <select id="ii-category" class="ii-select">
+                  <% composerCategories.forEach(category => { %>
+                    <option value="<%= category %>" <%= (composerPost.category || 'Stories') === category ? 'selected' : '' %>><%= category %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="ii-field">
+                <label for="ii-visibility">Visibility</label>
+                <select id="ii-visibility" class="ii-select">
+                  <option value="public" <%= (composerPost.visibility || 'public') === 'public' ? 'selected' : '' %>>Public · Listed in the feed</option>
+                  <option value="unlisted" <%= composerPost.visibility === 'unlisted' ? 'selected' : '' %>>Unlisted · Link only</option>
+                </select>
+              </div>
+              <div class="ii-field">
+                <label>Discussion</label>
+                <div class="ii-switch-row">
+                  <span>Allow comments</span>
+                  <input type="checkbox" id="ii-allow-comments" <%= composerPost.allowComments === false ? '' : 'checked' %>>
+                </div>
+              </div>
+              <div class="ii-progress"><span id="ii-completion-bar"></span></div>
+              <div class="ii-hint" id="ii-completion-text">Complete the essentials to prepare your story.</div>
+              <button type="button" class="ii-composer-btn primary" id="ii-publish-side" style="width:100%;margin-top:14px"><i class="fas fa-paper-plane"></i> <%= composerStatus === 'published' && composerIsEdit ? 'Update story' : 'Publish story' %></button>
+            </div>
+          </section>
+
+          <section class="ii-panel">
+            <div class="ii-panel-head"><div class="ii-panel-title">Tags</div><span class="ii-count" id="ii-tag-count"><%= composerTags.length %>/8</span></div>
+            <div class="ii-panel-body">
+              <div class="ii-tag-entry">
+                <input type="text" id="ii-tag-input" class="ii-input" placeholder="Add a topic…" maxlength="30">
+                <button type="button" id="ii-add-tag" class="ii-composer-btn">Add</button>
+              </div>
+              <div id="ii-tag-chips" class="ii-tag-chips">
+                <% composerTags.forEach(tag => { %><span class="ii-tag-chip" data-tag="<%= tag %>">#<%= tag %><button type="button" aria-label="Remove <%= tag %>">×</button></span><% }) %>
+              </div>
+              <div class="ii-hint">Add up to 8 topics so readers can find related stories.</div>
+            </div>
+          </section>
+
+          <section class="ii-panel">
+            <div class="ii-panel-head"><div class="ii-panel-title">Search appearance</div><i class="fas fa-search" style="color:var(--ii-accent)"></i></div>
+            <div class="ii-panel-body">
+              <div class="ii-field">
+                <label for="ii-slug">Story URL</label>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span style="color:var(--ii-muted-soft);font-size:10px;white-space:nowrap">/post/</span>
+                  <input id="ii-slug" class="ii-input" maxlength="90" value="<%= composerPost.slug || '' %>" placeholder="story-url">
+                </div>
+                <div class="ii-hint">Generated from the title. You can edit it.</div>
+              </div>
+              <div class="ii-field">
+                <label for="ii-meta-title">SEO title <span id="ii-meta-title-count" class="ii-count">0/70</span></label>
+                <input id="ii-meta-title" class="ii-input" maxlength="70" value="<%= composerPost.metaTitle || '' %>" placeholder="Search-friendly title">
+              </div>
+              <div class="ii-field">
+                <label for="ii-meta-description">SEO description <span id="ii-meta-description-count" class="ii-count">0/160</span></label>
+                <textarea id="ii-meta-description" class="ii-textarea" rows="3" maxlength="160" placeholder="A concise description for search results…"><%= composerPost.metaDescription || '' %></textarea>
+              </div>
+              <div class="ii-seo-preview">
+                <small>SEARCH PREVIEW</small>
+                <strong id="ii-seo-preview-title"><%= composerPost.metaTitle || composerPost.title || 'Your story title' %></strong>
+                <p id="ii-seo-preview-description"><%= composerPost.metaDescription || composerPost.excerpt || 'Your story summary will appear here.' %></p>
+              </div>
+            </div>
+          </section>
+
+          <section class="ii-panel">
+            <div class="ii-panel-head"><div class="ii-panel-title">Before you publish</div><span class="ii-count" id="ii-check-count">0/6</span></div>
+            <div class="ii-panel-body">
+              <div class="ii-checklist" id="ii-checklist">
+                <div class="ii-check" data-check="title"><i class="far fa-circle"></i><span>Write a clear title</span></div>
+                <div class="ii-check" data-check="excerpt"><i class="far fa-circle"></i><span>Add a useful summary</span></div>
+                <div class="ii-check" data-check="body"><i class="far fa-circle"></i><span>Write at least 150 words</span></div>
+                <div class="ii-check" data-check="heading"><i class="far fa-circle"></i><span>Break up the article with a heading</span></div>
+                <div class="ii-check" data-check="cover"><i class="far fa-circle"></i><span>Add a cover image</span></div>
+                <div class="ii-check" data-check="alt"><i class="far fa-circle"></i><span>Describe the cover image</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="ii-panel">
+            <div class="ii-panel-head"><div class="ii-panel-title">Your saved drafts</div><button type="button" id="ii-refresh-drafts" class="ii-mini-btn">Refresh</button></div>
+            <div class="ii-panel-body">
+              <div id="ii-draft-list" class="ii-draft-list"><div class="ii-hint">Loading your drafts…</div></div>
+            </div>
+          </section>
+
+          <section class="ii-panel">
+            <div class="ii-panel-head"><div class="ii-panel-title">Writing shortcuts</div></div>
+            <div class="ii-panel-body">
+              <div class="ii-shortcuts">
+                <span>Bold</span><kbd>Ctrl B</kbd><span>Italic</span><kbd>Ctrl I</kbd><span>Save draft</span><kbd>Ctrl S</kbd><span>Preview</span><kbd>Ctrl Shift P</kbd><span>Publish</span><kbd>Ctrl Enter</kbd>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="ii-modal" id="ii-preview-modal" role="dialog" aria-modal="true" aria-label="Story preview">
+  <div class="ii-modal-card">
+    <div class="ii-modal-top">
+      <strong style="color:var(--ii-text)">Reader preview</strong>
+      <button type="button" id="ii-preview-close" class="ii-composer-btn"><i class="fas fa-times"></i> Close</button>
+    </div>
+    <div class="ii-preview-body">
+      <div id="ii-preview-category" style="color:#957642;font-size:11px;text-transform:uppercase;letter-spacing:.15em;font-weight:700;margin-bottom:16px">STORIES</div>
+      <h1 id="ii-preview-title" class="ii-preview-title">Your story title</h1>
+      <p id="ii-preview-excerpt" class="ii-preview-excerpt"></p>
+      <div id="ii-preview-image-wrap" style="display:none;margin:0 0 26px">
+        <img id="ii-preview-image" src="" alt="" style="width:100%;max-height:420px;object-fit:cover;border-radius:8px">
+        <p id="ii-preview-caption" style="font-size:11px;color:#727b83;margin-top:7px"></p>
+      </div>
+      <div id="ii-preview-content" style="font-family:Georgia,serif;font-size:17px;line-height:1.85;color:#293746"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const form = document.getElementById('ii-composer-form');
+  if (!form) return;
+
+  const $ = (id) => document.getElementById(id);
+  const title = $('ii-title');
+  const excerpt = $('ii-excerpt');
+  const contentField = $('ii-content');
+  const slugField = $('ii-slug');
+  const coverInput = $('ii-cover-file');
+  const coverDrop = $('ii-cover-drop');
+  const coverPreview = $('ii-cover-preview');
+  const coverPreviewImg = $('ii-cover-preview-img');
+  const coverFields = $('ii-cover-fields');
+  const saveState = $('ii-save-state');
+  const errorBox = $('ii-form-error');
+  const storageKey = 'insight-ink-composer:' + (form.dataset.postId || 'new');
+  let editor = null;
+  let tags = Array.from(document.querySelectorAll('#ii-tag-chips .ii-tag-chip')).map(chip => chip.dataset.tag);
+  let localTimer = null;
+  let selectedCover = null;
+  let removeCover = false;
+  let slugWasEdited = Boolean(slugField.value);
+  let isSaving = false;
+
+  const setSaveState = (message, state) => {
+    saveState.textContent = message;
+    saveState.className = 'ii-save-state' + (state ? ' ' + state : '');
+  };
+
+  const slugify = (value) => String(value || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90);
+  const plainText = (html) => {
+    const node = document.createElement('div');
+    node.innerHTML = html || '';
+    return (node.textContent || node.innerText || '').replace(/\s+/g, ' ').trim();
+  };
+  const currentContent = () => editor ? editor.getContent() : contentField.value;
+  const currentWords = () => plainText(currentContent()).split(/\s+/).filter(Boolean).length;
+  const currentHeadings = () => {
+    if (!editor) return 0;
+    return editor.dom.select('h1,h2,h3').length;
+  };
+  const updateSlugFromTitle = () => {
+    if (!slugWasEdited || !slugField.value.trim()) slugField.value = slugify(title.value);
+  };
+
+  const renderTags = () => {
+    const wrap = $('ii-tag-chips');
+    wrap.innerHTML = '';
+    tags.forEach((tag, index) => {
+      const chip = document.createElement('span');
+      chip.className = 'ii-tag-chip';
+      const label = document.createTextNode('#' + tag);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Remove ' + tag);
+      remove.addEventListener('click', () => {
+        tags.splice(index, 1);
+        renderTags();
+        scheduleLocalSave();
+      });
+      chip.append(label, remove);
+      wrap.appendChild(chip);
+    });
+    $('ii-tag-count').textContent = tags.length + '/8';
+  };
+
+  const addTag = () => {
+    const input = $('ii-tag-input');
+    const value = input.value.trim().replace(/^#/, '').slice(0, 30);
+    if (!value) return;
+    if (tags.length >= 8) return showError('You can add up to 8 tags.');
+    if (tags.some(tag => tag.toLowerCase() === value.toLowerCase())) return showError('That tag is already in your list.');
+    tags.push(value);
+    input.value = '';
+    renderTags();
+    scheduleLocalSave();
+    clearError();
+  };
+
+  const showError = (message) => {
+    errorBox.textContent = message;
+    errorBox.classList.add('visible');
+    errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  const clearError = () => errorBox.classList.remove('visible');
+
+  const updateStats = () => {
+    const words = currentWords();
+    const chars = plainText(currentContent()).length;
+    const headings = currentHeadings();
+    const minutes = Math.max(1, Math.ceil(words / 200));
+    $('ii-word-count').textContent = words.toLocaleString();
+    $('ii-char-count').textContent = chars.toLocaleString();
+    $('ii-read-time').textContent = minutes;
+    $('ii-heading-count').textContent = headings;
+    $('ii-title-count').textContent = title.value.length;
+    $('ii-excerpt-count').textContent = excerpt.value.length + ' / 160';
+    $('ii-meta-title-count').textContent = $('ii-meta-title').value.length + '/70';
+    $('ii-meta-description-count').textContent = $('ii-meta-description').value.length + '/160';
+    $('ii-seo-preview-title').textContent = $('ii-meta-title').value || title.value || 'Your story title';
+    $('ii-seo-preview-description').textContent = $('ii-meta-description').value || excerpt.value || 'Your story summary will appear here.';
+    $('ii-title-guidance').textContent = title.value.length > 70 ? 'Consider shortening this title for a cleaner headline.' : 'A clear title gives readers a reason to begin.';
+    $('ii-writing-score').textContent = words >= 150 && headings >= 2 ? 'Draft quality: well structured' : words >= 60 ? 'Draft quality: taking shape' : 'Draft quality: building';
+    updateChecklist(words, headings);
+  };
+
+  const updateChecklist = (words, headings) => {
+    const checks = {
+      title: title.value.trim().length >= 8,
+      excerpt: excerpt.value.trim().length >= 30,
+      body: words >= 150,
+      heading: headings > 0,
+      cover: Boolean(coverPreviewImg.getAttribute('src')),
+      alt: Boolean($('ii-cover-alt').value.trim())
+    };
+    let completed = 0;
+    Object.keys(checks).forEach(key => {
+      const item = document.querySelector('[data-check="' + key + '"]');
+      const icon = item.querySelector('i');
+      item.classList.toggle('done', checks[key]);
+      icon.className = checks[key] ? 'fas fa-check-circle' : 'far fa-circle';
+      if (checks[key]) completed += 1;
+    });
+    $('ii-check-count').textContent = completed + '/6';
+    $('ii-completion-bar').style.width = Math.round((completed / 6) * 100) + '%';
+    $('ii-completion-text').textContent = completed === 6 ? 'Your story is ready for readers.' : completed + ' of 6 editorial checks complete.';
+  };
+
+  const updateFromEditor = () => {
+    updateStats();
+    scheduleLocalSave();
+  };
+
+  const scheduleLocalSave = () => {
+    if (localTimer) clearTimeout(localTimer);
+    setSaveState('Saving locally…', 'saving');
+    localTimer = setTimeout(() => {
+      const data = {
+        title: title.value,
+        excerpt: excerpt.value,
+        content: currentContent(),
+        category: $('ii-category').value,
+        visibility: $('ii-visibility').value,
+        slug: slugField.value,
+        metaTitle: $('ii-meta-title').value,
+        metaDescription: $('ii-meta-description').value,
+        coverImageAlt: $('ii-cover-alt').value,
+        coverImageCaption: $('ii-cover-caption').value,
+        tags,
+        savedAt: new Date().toISOString()
+      };
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(data));
+        setSaveState('Saved on this device', 'saved');
+      } catch (error) {
+        setSaveState('Browser storage unavailable', '');
+      }
+    }, 700);
+  };
+
+  const restoreLocalDraft = () => {
+    let stored;
+    try { stored = localStorage.getItem(storageKey); } catch (error) { return; }
+    if (!stored) return;
+    let data;
+    try { data = JSON.parse(stored); } catch (error) { return; }
+    if (!data || (!data.title && !data.content)) return;
+    const savedAt = data.savedAt ? new Date(data.savedAt).toLocaleString() : 'earlier';
+    if (!confirm('A browser-saved draft from ' + savedAt + ' was found. Restore it?')) return;
+    title.value = data.title || title.value;
+    excerpt.value = data.excerpt || excerpt.value;
+    $('ii-category').value = data.category || $('ii-category').value;
+    $('ii-visibility').value = data.visibility || $('ii-visibility').value;
+    slugField.value = data.slug || slugField.value;
+    slugWasEdited = Boolean(data.slug);
+    $('ii-meta-title').value = data.metaTitle || '';
+    $('ii-meta-description').value = data.metaDescription || '';
+    $('ii-cover-alt').value = data.coverImageAlt || '';
+    $('ii-cover-caption').value = data.coverImageCaption || '';
+    tags = Array.isArray(data.tags) ? data.tags : tags;
+    if (editor) editor.setContent(data.content || '');
+    else contentField.value = data.content || '';
+    renderTags();
+    updateStats();
+    setSaveState('Recovered browser draft', 'saved');
+  };
+
+  const loadServerDrafts = async () => {
+    const list = $('ii-draft-list');
+    try {
+      const response = await fetch('/api/posts/mine/drafts');
+      if (!response.ok) throw new Error('Could not load drafts');
+      const drafts = await response.json();
+      list.innerHTML = '';
+      if (!drafts.length) {
+        list.innerHTML = '<div class="ii-hint">No saved drafts yet. Use “Save draft” to keep a story here.</div>';
+        return;
+      }
+      drafts.forEach(draft => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'ii-draft-item';
+        const name = document.createElement('strong');
+        name.textContent = draft.title || 'Untitled story';
+        const detail = document.createElement('span');
+        detail.textContent = (draft.category || 'Stories') + ' · Updated ' + new Date(draft.updatedAt).toLocaleDateString();
+        button.append(name, detail);
+        button.addEventListener('click', () => window.location.href = '/edit/' + draft._id);
+        list.appendChild(button);
+      });
+    } catch (error) {
+      list.innerHTML = '<div class="ii-hint">Draft list is temporarily unavailable. Your local autosave still works.</div>';
+    }
+  };
+
+  const makePreview = () => {
+    const body = currentContent();
+    $('ii-preview-title').textContent = title.value || 'Your story title';
+    $('ii-preview-excerpt').textContent = excerpt.value || '';
+    $('ii-preview-category').textContent = $('ii-category').value.toUpperCase();
+    $('ii-preview-content').innerHTML = body;
+    const imageSrc = coverPreviewImg.getAttribute('src');
+    if (imageSrc) {
+      $('ii-preview-image-wrap').style.display = 'block';
+      $('ii-preview-image').src = imageSrc;
+      $('ii-preview-image').alt = $('ii-cover-alt').value;
+      $('ii-preview-caption').textContent = $('ii-cover-caption').value;
+    } else {
+      $('ii-preview-image-wrap').style.display = 'none';
+    }
+    $('ii-preview-modal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  };
+
+  const applyTemplate = (type) => {
+    if (!editor) return;
+    const templates = {
+      editorial: '<h2>The bigger picture</h2><p>Introduce the subject and explain why it matters to your readers.</p><h2>What you need to know</h2><p>Develop the key ideas with context, examples and evidence.</p><blockquote><p>A memorable insight or quote from the story.</p></blockquote><h2>Looking ahead</h2><p>Bring the ideas together and leave readers with a meaningful conclusion.</p>',
+      howto: '<p>In this guide, you will learn what you need, why it matters and how to do it.</p><h2>What you will need</h2><ul><li>First requirement</li><li>Second requirement</li><li>Third requirement</li></ul><h2>Step 1: Start here</h2><p>Explain the first action clearly.</p><h2>Step 2: Keep going</h2><p>Explain the next action and add a practical example.</p><h2>Common mistakes</h2><p>Help readers avoid the most likely problems.</p><h2>Final thoughts</h2><p>Summarise the process and suggest a useful next step.</p>',
+      opinion: '<p>State your perspective and the experience or evidence that shaped it.</p><h2>Why I see it this way</h2><p>Build your argument with specific examples.</p><h2>The other side</h2><p>Recognise a reasonable counterargument and respond fairly.</p><blockquote><p>The central thought you want readers to remember.</p></blockquote><h2>Where I land</h2><p>Close with your considered conclusion.</p>',
+      review: '<p><strong>At a glance:</strong> Name what you are reviewing and who it is for.</p><h2>First impressions</h2><p>Describe the experience of using, reading or trying it.</p><h2>What works well</h2><ul><li>Strength one</li><li>Strength two</li></ul><h2>What could be better</h2><p>Offer specific, fair criticism.</p><h2>Who should try it?</h2><p>Explain who is most likely to benefit.</p><h2>Verdict</h2><p>Give your final recommendation and reasoning.</p>',
+      case: '<p>Summarise the organisation, project or situation and the context behind it.</p><h2>The challenge</h2><p>Describe the problem and why it mattered.</p><h2>The approach</h2><p>Explain the decisions, process and trade-offs.</p><h2>The outcome</h2><p>Share results and what changed.</p><h2>Lessons learned</h2><p>Highlight what others can take from this experience.</p>',
+      list: '<p>Introduce the topic and explain how you chose the items on this list.</p><h2>1. First idea</h2><p>Explain why it deserves a place on the list.</p><h2>2. Second idea</h2><p>Add a useful example or detail.</p><h2>3. Third idea</h2><p>Give readers something practical to take away.</p><h2>Final thoughts</h2><p>Summarise the most useful takeaway.</p>'
+    };
+    const template = templates[type];
+    if (!template) return;
+    const existing = plainText(editor.getContent());
+    if (existing && !confirm('Insert this structure at the cursor? It will not replace your existing writing.')) return;
+    editor.insertContent(template);
+    editor.focus();
+    updateStats();
+    scheduleLocalSave();
+    $('ii-template').value = '';
+  };
+
+  const saveStory = async (status) => {
+    if (isSaving) return;
+    clearError();
+    if (!title.value.trim()) return showError('Add a title before saving your story.');
+    if (!plainText(currentContent())) return showError('Write something in the article before saving.');
+    if (status === 'published' && currentWords() < 1) return showError('Add some article content before publishing.');
+
+    isSaving = true;
+    const buttons = [$('ii-publish'), $('ii-publish-side'), $('ii-save-draft')];
+    buttons.forEach(button => { button.disabled = true; });
+    const actionButton = status === 'draft' ? $('ii-save-draft') : $('ii-publish');
+    actionButton.innerHTML = status === 'draft' ? '<i class="fas fa-spinner fa-spin"></i> Saving…' : '<i class="fas fa-spinner fa-spin"></i> Publishing…';
+
+    const formData = new FormData();
+    formData.append('title', title.value.trim());
+    formData.append('excerpt', excerpt.value.trim());
+    formData.append('content', currentContent());
+    formData.append('readTime', String(Math.max(1, Math.ceil(currentWords() / 200))));
+    formData.append('category', $('ii-category').value);
+    formData.append('tags', JSON.stringify(tags));
+    formData.append('slug', slugify(slugField.value || title.value));
+    formData.append('metaTitle', $('ii-meta-title').value.trim());
+    formData.append('metaDescription', $('ii-meta-description').value.trim());
+    formData.append('coverImageAlt', $('ii-cover-alt').value.trim());
+    formData.append('coverImageCaption', $('ii-cover-caption').value.trim());
+    formData.append('visibility', $('ii-visibility').value);
+    formData.append('allowComments', $('ii-allow-comments').checked ? 'true' : 'false');
+    formData.append('status', status);
+    formData.append('removeCover', removeCover ? 'true' : 'false');
+    if (selectedCover) formData.append('file', selectedCover, selectedCover.name);
+
+    try {
+      const postId = form.dataset.postId;
+      const response = await fetch(postId ? '/api/posts/' + postId : '/api/posts', {
+        method: postId ? 'PUT' : 'POST',
+        body: formData
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Could not save this story.');
+      try { localStorage.removeItem(storageKey); } catch (error) {}
+      setSaveState(status === 'draft' ? 'Draft saved to Insight-Ink' : 'Story published', 'saved');
+      if (status === 'published') {
+        window.location.href = '/post/' + data._id;
+      } else if (!postId) {
+        window.location.href = '/edit/' + data._id;
+      } else {
+        form.dataset.originalStatus = 'draft';
+        $('ii-status-label').textContent = 'draft';
+        $('ii-publish').querySelector('span').textContent = 'Publish story';
+        $('ii-publish-side').innerHTML = '<i class="fas fa-paper-plane"></i> Publish story';
+        loadServerDrafts();
+      }
+    } catch (error) {
+      showError(error.message || 'An error occurred while saving. Please try again.');
+      actionButton.innerHTML = status === 'draft' ? '<i class="far fa-save"></i> Save draft' : '<i class="fas fa-paper-plane"></i> Publish story';
+    } finally {
+      isSaving = false;
+      buttons.forEach(button => { button.disabled = false; });
+    }
+  };
+
+  const chooseCoverFile = (file) => {
+    if (!file) return;
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowed.includes(file.type)) return showError('Choose a JPEG, PNG, WebP or GIF image.');
+    if (file.size > 5 * 1024 * 1024) return showError('Cover images must be 5 MB or smaller.');
+    selectedCover = file;
+    removeCover = false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      coverPreviewImg.src = reader.result;
+      coverPreview.style.display = 'block';
+      coverFields.style.display = 'block';
+      $('ii-cover-file-name').textContent = file.name;
+      updateStats();
+      scheduleLocalSave();
+    };
+    reader.readAsDataURL(file);
+  };
+
+  title.addEventListener('input', () => {
+    $('ii-title-count').textContent = title.value.length;
+    updateSlugFromTitle();
+    updateStats();
+    scheduleLocalSave();
+  });
+  excerpt.addEventListener('input', () => { updateStats(); scheduleLocalSave(); });
+  slugField.addEventListener('input', () => { slugWasEdited = true; slugField.value = slugify(slugField.value); scheduleLocalSave(); });
+  ['ii-category','ii-visibility','ii-meta-title','ii-meta-description','ii-cover-alt','ii-cover-caption'].forEach(id => {
+    $(id).addEventListener('input', () => { updateStats(); scheduleLocalSave(); });
+    $(id).addEventListener('change', () => { updateStats(); scheduleLocalSave(); });
+  });
+  $('ii-allow-comments').addEventListener('change', scheduleLocalSave);
+  $('ii-add-tag').addEventListener('click', addTag);
+  $('ii-tag-input').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); addTag(); } });
+  $('ii-refresh-drafts').addEventListener('click', loadServerDrafts);
+  $('ii-cover-file').addEventListener('change', event => chooseCoverFile(event.target.files[0]));
+  $('ii-cover-remove').addEventListener('click', () => {
+    selectedCover = null;
+    coverInput.value = '';
+    removeCover = true;
+    coverPreview.style.display = 'none';
+    coverFields.style.display = 'none';
+    coverPreviewImg.src = '';
+    updateStats();
+    scheduleLocalSave();
+  });
+  ['dragenter','dragover'].forEach(name => coverDrop.addEventListener(name, event => { event.preventDefault(); coverDrop.classList.add('dragover'); }));
+  ['dragleave','drop'].forEach(name => coverDrop.addEventListener(name, event => { event.preventDefault(); coverDrop.classList.remove('dragover'); }));
+  coverDrop.addEventListener('drop', event => chooseCoverFile(event.dataTransfer.files[0]));
+
+  $('ii-generate-excerpt').addEventListener('click', () => {
+    const text = plainText(currentContent());
+    if (!text) return showError('Write the opening paragraph first.');
+    excerpt.value = text.slice(0, 157).trim() + (text.length > 157 ? '…' : '');
+    updateStats();
+    scheduleLocalSave();
+  });
+
+  $('ii-template').addEventListener('change', event => applyTemplate(event.target.value));
+  document.querySelectorAll('[data-format]').forEach(button => button.addEventListener('click', () => {
+    if (!editor) return;
+    const command = {
+      bold:'Bold', italic:'Italic', underline:'Underline', strikethrough:'Strikethrough',
+      h2:'mceToggleFormat', h3:'mceToggleFormat', blockquote:'mceToggleFormat',
+      bullist:'InsertUnorderedList', numlist:'InsertOrderedList',
+      alignleft:'JustifyLeft', aligncenter:'JustifyCenter'
+    }[button.dataset.format];
+    if (button.dataset.format === 'h2') editor.formatter.toggle('h2');
+    else if (button.dataset.format === 'h3') editor.formatter.toggle('h3');
+    else if (button.dataset.format === 'blockquote') editor.formatter.toggle('blockquote');
+    else editor.execCommand(command);
+    editor.focus();
+    updateStats();
+    scheduleLocalSave();
+  }));
+  document.querySelectorAll('[data-insert]').forEach(button => button.addEventListener('click', () => {
+    if (!editor) return;
+    const blocks = {
+      callout:'<div style="border-left:4px solid #b28b4f;background:#f2eadb;padding:16px 18px;margin:22px 0;color:#3c4652"><strong>Key takeaway</strong><p style="margin:7px 0 0">Write the most important point readers should remember.</p></div>',
+      divider:'<hr style="border:0;border-top:1px solid #d9d1c4;margin:30px 0"><p>&nbsp;</p>',
+      code:'<pre><code>// Add your code here</code></pre>'
+    };
+    editor.insertContent(blocks[button.dataset.insert]);
+    editor.focus();
+    updateStats();
+    scheduleLocalSave();
+  }));
+
+  $('ii-preview-open').addEventListener('click', makePreview);
+  $('ii-preview-close').addEventListener('click', () => {
+    $('ii-preview-modal').classList.remove('open');
+    document.body.style.overflow = '';
+  });
+  $('ii-preview-modal').addEventListener('click', event => {
+    if (event.target === $('ii-preview-modal')) {
+      $('ii-preview-modal').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+  $('ii-focus-toggle').addEventListener('click', () => {
+    $('ii-composer').classList.toggle('ii-focus-mode');
+    $('ii-focus-toggle').innerHTML = $('ii-composer').classList.contains('ii-focus-mode') ? '<i class="fas fa-compress"></i><span>Exit focus</span>' : '<i class="fas fa-expand"></i><span>Focus</span>';
+  });
+  $('ii-save-draft').addEventListener('click', () => saveStory('draft'));
+  $('ii-publish').addEventListener('click', () => saveStory('published'));
+  $('ii-publish-side').addEventListener('click', () => saveStory('published'));
+
+  document.addEventListener('keydown', event => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    if (event.key.toLowerCase() === 's') { event.preventDefault(); saveStory('draft'); }
+    else if (event.shiftKey && event.key.toLowerCase() === 'p') { event.preventDefault(); makePreview(); }
+    else if (event.key === 'Enter') { event.preventDefault(); saveStory('published'); }
+  });
+
+  const startEditor = () => {
+    if (!window.tinymce) {
+      contentField.style.minHeight = '420px';
+      contentField.style.background = '#f4efe5';
+      contentField.style.color = '#293746';
+      contentField.style.padding = '22px';
+      contentField.style.fontFamily = 'Georgia,serif';
+      contentField.style.fontSize = '17px';
+      contentField.style.lineHeight = '1.8';
+      contentField.addEventListener('input', updateFromEditor);
+      updateStats();
+      restoreLocalDraft();
+      return;
+    }
+
+    tinymce.init({
+      selector: '#ii-content',
+      height: 590,
+      menubar: false,
+      branding: false,
+      promotion: false,
+      resize: true,
+      plugins: 'lists link image table code wordcount codesample charmap hr searchreplace visualblocks fullscreen',
+      toolbar: 'undo redo | blocks fontsize | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | blockquote hr | link image table | codesample removeformat | code fullscreen',
+      toolbar_mode: 'sliding',
+      block_formats: 'Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3; Quote=blockquote; Preformatted=pre',
+      fontsize_formats: '12px 14px 16px 18px 20px 24px 30px 36px',
+      content_style: 'body{background:#f4efe5;color:#293746;font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.85;max-width:820px;margin:0 auto;padding:28px 30px}h1,h2,h3{font-family:Georgia,serif;color:#1c2b3a;line-height:1.25;margin:1.6em 0 .55em}h2{font-size:1.55em}h3{font-size:1.25em}p{margin:0 0 1.15em}blockquote{border-left:4px solid #b28b4f;margin:1.6em 0;padding:.45em 1.1em;color:#58616b;background:#eee7da}pre{background:#202b39;color:#f4efe5;padding:16px;border-radius:7px;overflow:auto}code{font-family:Consolas,monospace;background:#e8e0d3;padding:.12em .28em;border-radius:3px}img{max-width:100%;height:auto;border-radius:5px}a{color:#8a6835}',
+      entity_encoding: 'raw',
+      convert_urls: false,
+      setup: instance => {
+        editor = instance;
+        instance.on('init', () => {
+          if (contentField.value.trim()) instance.setContent(contentField.value);
+          instance.on('input change keyup undo redo SetContent', updateFromEditor);
+          updateStats();
+          restoreLocalDraft();
+        });
+      }
+    });
+  };
+
+  renderTags();
+  updateStats();
+  loadServerDrafts();
+  startEditor();
+})();
+</script>
