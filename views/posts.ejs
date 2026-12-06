@@ -68,8 +68,9 @@
 
                 <!-- Post Content -->
                 <div class="p-5">
+                    <% if (post.category) { %><div class="text-xs uppercase tracking-widest text-amber-600 font-semibold mb-2"><%= post.category %></div><% } %>
                     <h2 class="text-lg font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-indigo-600 transition">
-                        <a href="/post/<%= post._id %>"><%= post.title %></a>
+                        <a href="/post/<%= post.slug || post._id %>"><%= post.title %></a>
                     </h2>
                     <p class="text-sm text-slate-600 mb-4 line-clamp-2">
                         <%= post.excerpt || post.content.substring(0, 150) + '...' %>
